@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from ..auth import get_current_user, require_admin
+from ..comida import registrar_comida_si_corresponde
 from ..database import get_session
 from ..models import Operativo, Persona, RegistroSignosVitales
 from ..revision import resolver_persona, revisar_filas
@@ -67,16 +68,18 @@ async def crear_signos(signos_in: SignosCreate, user: dict = Depends(get_current
     persona = await persona_de_pedido(signos_in.persona_id, signos_in.dni, db)
 
     operativo = await _resolve_operativo(signos_in.operativo_id, signos_in.lugar_custom, db)
+    fecha_registro = signos_in.fecha or date.today()
     registro = RegistroSignosVitales(
         persona_id=persona.id,
         operativo_id=operativo.id,
-        fecha=signos_in.fecha or date.today(),
+        fecha=fecha_registro,
         hora=datetime.now().time().replace(microsecond=0),
         presion_arterial=signos_in.presion_arterial,
         frecuencia_cardiaca=signos_in.frecuencia_cardiaca,
         oxigenacion_sangre=signos_in.oxigenacion_sangre,
     )
     db.add(registro)
+    await registrar_comida_si_corresponde(persona.id, fecha_registro, db)
     await db.commit()
     resultado = await db.execute(
         select(RegistroSignosVitales)
@@ -216,6 +219,7 @@ async def cargar_signos_bulk(
         )
         db.add(registro)
         await db.flush()
+        await registrar_comida_si_corresponde(persona.id, row.fecha, db)
         ok_count += 1
 
     await db.commit()

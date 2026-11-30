@@ -197,6 +197,7 @@ class PersonaRead(BaseModel):
 class PersonaListItem(PersonaRead):
     total_signos: int = 0
     total_kits: int = 0
+    total_comidas: int = 0
 
 
 class PersonaUpdate(BaseModel):
@@ -436,11 +437,17 @@ class KitCreate(BaseModel):
     persona_id: Optional[int] = None
     dni: Optional[constr(pattern=DNI_REGEX)] = None
     tipo: constr(strip_whitespace=True, min_length=1)
+    fecha: Optional[date] = None
 
     @field_validator("dni", mode="before")
     @classmethod
     def clean_dni(cls, v: Any) -> Optional[str]:
         return limpiar_dni_opcional(v)
+
+    @field_validator("fecha", mode="before")
+    @classmethod
+    def clean_fecha(cls, v: Any) -> Any:
+        return _normalize_date_value(v)
 
     @model_validator(mode="after")
     def requiere_persona(self):
@@ -609,9 +616,73 @@ class UnificarResponse(BaseModel):
     persona: PersonaListItem
     signos_movidos: int
     kits_movidos: int
+    comidas_movidas: int = 0
     duplicados_descartados: int
 
 
 class DistintasRequest(BaseModel):
     # Parejas de ids que NO son la misma persona (no se vuelven a proponer juntas).
     pares: list[tuple[int, int]] = Field(min_length=1)
+
+
+# ---------- Asistencia con comida ----------
+
+class ComidaCreate(BaseModel):
+    persona_id: Optional[int] = None
+    dni: Optional[constr(pattern=DNI_REGEX)] = None
+    fecha: Optional[date] = None
+
+    @field_validator("dni", mode="before")
+    @classmethod
+    def clean_dni(cls, v: Any) -> Optional[str]:
+        return limpiar_dni_opcional(v)
+
+    @field_validator("fecha", mode="before")
+    @classmethod
+    def clean_fecha(cls, v: Any) -> Any:
+        return _normalize_date_value(v)
+
+    @model_validator(mode="after")
+    def requiere_persona(self):
+        if self.persona_id is None and not self.dni:
+            raise ValueError("Falta indicar la persona (persona_id)")
+        return self
+
+
+class ComidaRead(BaseModel):
+    id: int
+    persona_id: int
+    fecha: date
+    persona: PersonaRead
+
+    model_config = {"from_attributes": True}
+
+
+class ComidaDiaUpdate(BaseModel):
+    con_comida: bool
+
+
+class ComidaBulkRow(DatosPersonaFila):
+    persona_id: Optional[int] = None
+    fila: Optional[int] = None
+    fecha: date
+
+    @field_validator("fecha", mode="before")
+    @classmethod
+    def clean_fecha(cls, v: Any) -> Any:
+        return _normalize_date_value(v)
+
+    @model_validator(mode="after")
+    def requiere_persona(self):
+        if self.persona_id is None and not self.tiene_datos_persona():
+            raise ValueError("falta la persona: completar Nombre y Apellido, DNI o ambos")
+        return self
+
+
+class ComidaBulkRequest(BaseModel):
+    rows: list[Optional[dict[str, Any]]]
+
+
+class ComidaBulkResponse(BaseModel):
+    ok: int
+    errores: list[str]

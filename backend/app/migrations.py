@@ -6,6 +6,7 @@ aplicarse dos veces. Esto es importante para el género: 'M' antes significaba
 "masculino" y ahora significa "mujer", así que re-ejecutar la migración sería un error.
 """
 
+from datetime import date
 import re
 
 from sqlalchemy import text
@@ -98,10 +99,39 @@ async def _quitar_dni_provisorios(conn) -> None:
     )
 
 
+async def _poblar_comidas_no_jueves(conn) -> None:
+    """Registra asistencia con comida para toda persona atendida (signos o kit) en fechas que no son jueves."""
+    existentes = {
+        (pid, str(f)[:10])
+        for pid, f in (await conn.execute(text("SELECT persona_id, fecha FROM comidas"))).all()
+    }
+    candidatos = set()
+    for sql in (
+        "SELECT DISTINCT persona_id, fecha FROM registro_signos_vitales",
+        "SELECT DISTINCT persona_id, fecha_entrega FROM kits",
+    ):
+        for pid, f in (await conn.execute(text(sql))).all():
+            if f is None:
+                continue
+            fecha_iso = str(f)[:10]
+            if date.fromisoformat(fecha_iso).weekday() != 3:
+                candidatos.add((pid, fecha_iso))
+
+    for pid, fecha_iso in sorted(candidatos, key=lambda x: (x[1], x[0])):
+        if (pid, fecha_iso) in existentes:
+            continue
+        await conn.execute(
+            text("INSERT INTO comidas (persona_id, fecha) VALUES (:pid, :fecha)"),
+            {"pid": pid, "fecha": fecha_iso},
+        )
+        existentes.add((pid, fecha_iso))
+
+
 MIGRACIONES = [
     ("0001_genero_v_m_nobinario", _migrar_genero_v_m_nb),
     ("0002_dni_opcional", _dni_opcional),
     ("0003_quitar_dni_provisorios", _quitar_dni_provisorios),
+    ("0004_comida_no_jueves", _poblar_comidas_no_jueves),
 ]
 
 

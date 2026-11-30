@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from sqlalchemy import Boolean, Column, Date, DateTime, Float, ForeignKey, Integer, String, Time
+from sqlalchemy import Boolean, Column, Date, DateTime, Float, ForeignKey, Integer, String, Time, UniqueConstraint
 from sqlalchemy.orm import relationship
 
 from .database import Base
@@ -19,6 +19,7 @@ class Persona(Base):
 
     registros = relationship("RegistroSignosVitales", back_populates="persona", cascade="all, delete-orphan")
     kits = relationship("Kit", back_populates="persona", cascade="all, delete-orphan")
+    comidas = relationship("Comida", back_populates="persona", cascade="all, delete-orphan")
 
 class Operativo(Base):
     __tablename__ = "operativos"
@@ -55,6 +56,18 @@ class Kit(Base):
     fecha_entrega = Column(Date, nullable=False, default=date.today)
 
     persona = relationship("Persona", back_populates="kits")
+
+class Comida(Base):
+    """Asistencia con comida/alimento por persona y fecha.
+    Por defecto se genera automáticamente en jornadas que no son jueves, y puede editarse a mano."""
+    __tablename__ = "comidas"
+    __table_args__ = (UniqueConstraint("persona_id", "fecha", name="uq_comidas_persona_fecha"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    persona_id = Column(Integer, ForeignKey("personas.id", ondelete="CASCADE"), nullable=False)
+    fecha = Column(Date, nullable=False, default=date.today)
+
+    persona = relationship("Persona", back_populates="comidas")
 
 class PersonasDistintas(Base):
     """Pares de personas que alguien marcó como "no son la misma persona" en la pantalla de

@@ -8,6 +8,7 @@ from .auth import router as auth_router
 from .database import AsyncSessionLocal, engine, get_session, init_db
 from .migrations import run_data_migrations
 from .models import Operativo
+from .routers.comidas import router as comidas_router
 from .routers.kits import router as kits_router
 from .routers.operativos import router as operativos_router
 from .routers.personas import router as personas_router
@@ -28,6 +29,7 @@ app.include_router(auth_router, prefix="/api")
 app.include_router(personas_router, prefix="/api")
 app.include_router(signos_router, prefix="/api")
 app.include_router(kits_router, prefix="/api")
+app.include_router(comidas_router, prefix="/api")
 app.include_router(operativos_router, prefix="/api")
 app.include_router(reportes_router, prefix="/api")
 

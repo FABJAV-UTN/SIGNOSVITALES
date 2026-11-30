@@ -10,6 +10,7 @@ from sqlalchemy.orm import selectinload
 from pydantic import ValidationError
 
 from ..auth import get_current_user
+from ..comida import registrar_comida_si_corresponde
 from ..database import get_session
 from ..models import Kit, Persona
 from ..revision import revisar_filas
@@ -31,8 +32,10 @@ router = APIRouter(prefix="/kits", tags=["kits"])
 @router.post("", response_model=KitRead, status_code=201)
 async def entregar_kit(kit_in: KitCreate, user: dict = Depends(get_current_user), db: AsyncSession = Depends(get_session)):
     persona = await persona_de_pedido(kit_in.persona_id, kit_in.dni, db)
-    kit = Kit(persona_id=persona.id, tipo=kit_in.tipo, fecha_entrega=date.today())
+    fecha_entrega = kit_in.fecha or date.today()
+    kit = Kit(persona_id=persona.id, tipo=kit_in.tipo, fecha_entrega=fecha_entrega)
     db.add(kit)
+    await registrar_comida_si_corresponde(persona.id, fecha_entrega, db)
     await db.commit()
     resultado = await db.execute(
         select(Kit)
@@ -183,6 +186,7 @@ async def cargar_kits_bulk(
 
         db.add(Kit(persona_id=persona.id, tipo=row.tipo, fecha_entrega=row.fecha))
         await db.flush()
+        await registrar_comida_si_corresponde(persona.id, row.fecha, db)
         ok_count += 1
 
     await db.commit()
