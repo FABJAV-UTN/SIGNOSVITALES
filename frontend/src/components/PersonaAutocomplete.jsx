@@ -119,7 +119,7 @@ export default function PersonaAutocomplete({ onSelect, placeholder = "DNI, nomb
                   {p.nombre} {p.apellido}
                 </span>
                 <span className="ac-meta">
-                  {textoDni(p)} · {p.total_signos ?? 0} signos · {p.total_kits ?? 0} kits
+                  {textoDni(p)} · {p.total_signos ?? 0} signos · {p.total_kits ?? 0} kits · {p.total_comidas ?? 0} comidas · {p.total_ppaas ?? 0} PPAA
                 </span>
               </li>
             ))

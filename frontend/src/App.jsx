@@ -13,6 +13,11 @@ import Historial from "./components/Historial";
 import CargaMasivaSignos from "./components/CargaMasivaSignos";
 import CargaMasivaPersonas from "./components/CargaMasivaPersonas";
 import CargaMasivaKits from "./components/CargaMasivaKits";
+import RegistrarComida from "./components/RegistrarComida";
+import CargaMasivaComida from "./components/CargaMasivaComida";
+import RegistrarPPAA from "./components/RegistrarPPAA";
+import CargaMasivaPPAA from "./components/CargaMasivaPPAA";
+import ConteosMensuales from "./components/ConteosMensuales";
 import Cumpleanos from "./components/Cumpleanos";
 import PersonasRepetidas from "./components/PersonasRepetidas";
 import ExportarPdf from "./components/ExportarPdf";
@@ -109,6 +114,38 @@ function AppRoutes() {
           }
         />
         <Route
+          path="/comidas/registrar"
+          element={
+            <ProtectedRoute>
+              <RegistrarComida />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/comidas/carga-masiva"
+          element={
+            <ProtectedRoute>
+              <CargaMasivaComida />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/ppaas/registrar"
+          element={
+            <ProtectedRoute>
+              <RegistrarPPAA />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/ppaas/carga-masiva"
+          element={
+            <ProtectedRoute>
+              <CargaMasivaPPAA />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/cumpleanos"
           element={
             <ProtectedRoute>
@@ -130,6 +167,16 @@ function AppRoutes() {
             <ProtectedRoute>
               <AdminRoute>
                 <Historial />
+              </AdminRoute>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/conteos"
+          element={
+            <ProtectedRoute>
+              <AdminRoute>
+                <ConteosMensuales />
               </AdminRoute>
             </ProtectedRoute>
           }

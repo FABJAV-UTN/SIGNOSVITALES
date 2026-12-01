@@ -30,6 +30,18 @@ export default function Dashboard() {
           <Link to="/kits/carga-masiva" className="card-action">
             Carga masiva de kits
           </Link>
+          <Link to="/comidas/registrar" className="card-action">
+            Registrar comida
+          </Link>
+          <Link to="/comidas/carga-masiva" className="card-action">
+            Carga masiva de comida
+          </Link>
+          <Link to="/ppaas/registrar" className="card-action">
+            Registrar PPAA
+          </Link>
+          <Link to="/ppaas/carga-masiva" className="card-action">
+            Carga masiva PPAA
+          </Link>
           <Link to="/cumpleanos" className="card-action">
             Cumpleaños
           </Link>
@@ -39,6 +51,11 @@ export default function Dashboard() {
           {isAdmin && (
             <Link to="/historial" className="card-action">
               Historial administrativo
+            </Link>
+          )}
+          {isAdmin && (
+            <Link to="/conteos" className="card-action">
+              Conteos mensuales
             </Link>
           )}
           {isAdmin && (

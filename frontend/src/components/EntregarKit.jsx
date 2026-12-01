@@ -115,7 +115,7 @@ export default function EntregarKit() {
             <label>
               Tipo de kit
               <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
-                <option value="PPAAS">PPAAS (Higiene / Primeros auxilios)</option>
+                <option value="PPAAS">Kit de higiene (PPAAS)</option>
                 <option value="ABRIGO">ABRIGO</option>
               </select>
             </label>

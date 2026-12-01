@@ -13,6 +13,10 @@ const navItems = [
   { path: "/operativo/config", label: "Operativo" },
   { path: "/kits/entregar", label: "Entregar Kit" },
   { path: "/kits/historial", label: "Historial Kits" },
+  { path: "/comidas/registrar", label: "Registrar Comida" },
+  { path: "/comidas/carga-masiva", label: "Carga Masiva de Comida" },
+  { path: "/ppaas/registrar", label: "Registrar PPAA" },
+  { path: "/ppaas/carga-masiva", label: "Carga Masiva PPAA" },
 ];
 
 export default function Navbar() {
@@ -73,6 +77,15 @@ export default function Navbar() {
             onClick={() => setOpen(false)}
           >
             Historial
+          </NavLink>
+        )}
+        {isAdmin && (
+          <NavLink
+            to="/conteos"
+            className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}
+            onClick={() => setOpen(false)}
+          >
+            Conteos
           </NavLink>
         )}
         {isAdmin && (

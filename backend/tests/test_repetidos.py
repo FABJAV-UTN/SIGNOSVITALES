@@ -10,13 +10,13 @@ from sqlalchemy import delete, select
 from app.auth import require_admin
 from app.database import AsyncSessionLocal, init_db
 from app.main import app
-from app.models import Kit, Operativo, Persona, PersonasDistintas, RegistroSignosVitales
+from app.models import AtencionPPAA, Comida, Kit, Operativo, Persona, PersonasDistintas, RegistroSignosVitales
 
 
 async def _seed():
     await init_db()
     async with AsyncSessionLocal() as s:
-        for model in (PersonasDistintas, Kit, RegistroSignosVitales, Persona, Operativo):
+        for model in (PersonasDistintas, AtencionPPAA, Comida, Kit, RegistroSignosVitales, Persona, Operativo):
             await s.execute(delete(model))
         op = Operativo(lugar="Museo", dia_semana="Jueves", hora=time(20, 30), activo=True)
         personas = {

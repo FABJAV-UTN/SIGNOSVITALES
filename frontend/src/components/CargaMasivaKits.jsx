@@ -42,7 +42,7 @@ function descargarPlanillaModelo() {
     [""],
     ...INSTRUCCIONES_PERSONA.map((t, i) => [`${i + 1}. ${t}`]),
     [`${INSTRUCCIONES_PERSONA.length + 1}. Fecha: el día en que se entregó el kit (AAAA-MM-DD o DD/MM/AAAA).`],
-    [`${INSTRUCCIONES_PERSONA.length + 2}. Tipo: PPAAS (higiene / primeros auxilios) o ABRIGO.`],
+    [`${INSTRUCCIONES_PERSONA.length + 2}. Tipo: HIGIENE (PPAAS) o ABRIGO.`],
     [`${INSTRUCCIONES_PERSONA.length + 3}. Una fila = un kit entregado. La misma persona puede aparecer en varias filas.`],
   ]);
   instrucciones["!cols"] = [{ wch: 110 }];
@@ -106,7 +106,7 @@ export default function CargaMasivaKits() {
         </div>
         <p>
           Subí uno o varios Excel (.xls/.xlsx) con una fila por kit entregado y las columnas <strong>Nombre</strong>,{" "}
-          <strong>Apellido</strong>, <strong>DNI</strong>, <strong>Fecha</strong> y <strong>Tipo</strong> (PPAAS o
+          <strong>Apellido</strong>, <strong>DNI</strong>, <strong>Fecha</strong> y <strong>Tipo</strong> (Higiene o
           ABRIGO). Opcional: <strong>Fecha de nacimiento</strong>.
         </p>
         <p className="text-muted">

@@ -4,14 +4,14 @@ from datetime import date, time
 from sqlalchemy import delete
 
 from app.database import AsyncSessionLocal, init_db
-from app.models import Kit, Operativo, Persona, RegistroSignosVitales
+from app.models import AtencionPPAA, Comida, Kit, Operativo, Persona, RegistroSignosVitales
 from app.routers.reportes import conteo_beneficiarios
 
 
 async def _preparar():
     await init_db()
     async with AsyncSessionLocal() as s:
-        for modelo in (Kit, RegistroSignosVitales, Persona, Operativo):
+        for modelo in (AtencionPPAA, Comida, Kit, RegistroSignosVitales, Persona, Operativo):
             await s.execute(delete(modelo))
         op = Operativo(lugar="Museo", dia_semana="Jueves", hora=time(20, 30), activo=True)
         ana = Persona(nombre="Ana", apellido="A", genero="M")      # mujer

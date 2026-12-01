@@ -8,7 +8,7 @@ from sqlalchemy.orm import selectinload
 
 from ..auth import get_current_user, require_admin
 from ..database import get_session
-from ..models import Comida, Kit, Operativo, Persona, PersonasDistintas, RegistroSignosVitales
+from ..models import AtencionPPAA, Comida, Kit, Operativo, Persona, PersonasDistintas, RegistroSignosVitales
 from ..repetidos import grupos_repetidos
 from ..revision import revisar_filas
 from ..schemas import (
@@ -233,11 +233,15 @@ async def listar_personas(
     total_comidas = (
         select(func.count(Comida.id)).where(Comida.persona_id == Persona.id).correlate(Persona).scalar_subquery()
     )
+    total_ppaas = (
+        select(func.count(AtencionPPAA.id)).where(AtencionPPAA.persona_id == Persona.id).correlate(Persona).scalar_subquery()
+    )
     consulta = select(
         Persona,
         total_signos.label("total_signos"),
         total_kits.label("total_kits"),
         total_comidas.label("total_comidas"),
+        total_ppaas.label("total_ppaas"),
     ).order_by(Persona.apellido, Persona.nombre)
     resultado = await db.execute(consulta)
 
@@ -258,26 +262,30 @@ async def listar_personas(
         return True
 
     personas = []
-    for persona, signos, kits, comidas in resultado.all():
+    for persona, signos, kits, comidas, ppaas in resultado.all():
         if not coincide(persona):
             continue
         item = PersonaListItem.model_validate(persona)
         item.total_signos = signos or 0
         item.total_kits = kits or 0
         item.total_comidas = comidas or 0
+        item.total_ppaas = ppaas or 0
         personas.append(item)
         if limit and len(personas) >= limit:
             break
     return personas
 
 
-async def _totales(db: AsyncSession) -> tuple[dict[int, int], dict[int, int], dict[int, int]]:
+async def _totales(db: AsyncSession) -> tuple[dict[int, int], dict[int, int], dict[int, int], dict[int, int]]:
     signos = dict(
         (await db.execute(select(RegistroSignosVitales.persona_id, func.count()).group_by(RegistroSignosVitales.persona_id))).all()
     )
     kits = dict((await db.execute(select(Kit.persona_id, func.count()).group_by(Kit.persona_id))).all())
     comidas = dict((await db.execute(select(Comida.persona_id, func.count()).group_by(Comida.persona_id))).all())
-    return signos, kits, comidas
+    ppaas = dict(
+        (await db.execute(select(AtencionPPAA.persona_id, func.count()).group_by(AtencionPPAA.persona_id))).all()
+    )
+    return signos, kits, comidas, ppaas
 
 
 @router.get("/repetidos", response_model=list[GrupoRepetidos], dependencies=[Depends(require_admin)])
@@ -285,7 +293,7 @@ async def personas_repetidas(db: AsyncSession = Depends(get_session)):
     """Grupos de registros que, por el nombre, podrían ser la misma persona."""
     personas = (await db.execute(select(Persona).order_by(Persona.apellido, Persona.nombre))).scalars().all()
     distintas = {(a, b) for a, b in (await db.execute(select(PersonasDistintas.persona_a_id, PersonasDistintas.persona_b_id))).all()}
-    total_signos, total_kits, total_comidas = await _totales(db)
+    total_signos, total_kits, total_comidas, total_ppaas = await _totales(db)
 
     respuesta = []
     for parejas in grupos_repetidos(list(personas), distintas):
@@ -297,13 +305,14 @@ async def personas_repetidas(db: AsyncSession = Depends(get_session)):
                     item.total_signos = total_signos.get(yo.id, 0)
                     item.total_kits = total_kits.get(yo.id, 0)
                     item.total_comidas = total_comidas.get(yo.id, 0)
+                    item.total_ppaas = total_ppaas.get(yo.id, 0)
                     miembros[yo.id] = item
                 miembros[yo.id].parecida_a.append(otro.id)
                 miembros[yo.id].similitud_max = max(miembros[yo.id].similitud_max, puntaje)
         lista = sorted(miembros.values(), key=lambda p: (p.apellido.casefold(), p.nombre.casefold()))
         sugerida = max(
             lista,
-            key=lambda p: (bool(p.dni), bool(p.fecha_nacimiento), p.total_signos + p.total_kits + p.total_comidas, -p.id),
+            key=lambda p: (bool(p.dni), bool(p.fecha_nacimiento), p.total_signos + p.total_kits + p.total_comidas + p.total_ppaas, -p.id),
         )
         respuesta.append(GrupoRepetidos(personas=lista, sugerida_id=sugerida.id))
     respuesta.sort(key=lambda g: (g.personas[0].apellido.casefold(), g.personas[0].nombre.casefold()))
@@ -347,12 +356,65 @@ async def unificar_personas(pedido: UnificarRequest, db: AsyncSession = Depends(
         )
     ).rowcount
     kits_movidos = (await db.execute(update(Kit).where(Kit.persona_id.in_(unir_ids)).values(persona_id=conservar.id))).rowcount
-    comidas_movidas = (
-        await db.execute(update(Comida).where(Comida.persona_id.in_(unir_ids)).values(persona_id=conservar.id))
-    ).rowcount
 
-    # Si la misma medición, entrega o comida quedó cargada dos veces (en los dos registros), se deja una.
+    # Comida y PPAA tienen una fila única por persona y fecha. Antes de mover hay que
+    # dejar una sola por fecha: si no, el UPDATE choca con la restricción UNIQUE.
     descartados = 0
+    comidas_movidas = 0
+    comidas = (
+        await db.execute(
+            select(Comida).where(Comida.persona_id.in_([conservar.id, *unir_ids])).order_by(Comida.id)
+        )
+    ).scalars().all()
+    por_fecha: dict = {}
+    for c in comidas:
+        actual = por_fecha.get(c.fecha)
+        if actual is None:
+            por_fecha[c.fecha] = c
+        elif c.persona_id == conservar.id and actual.persona_id != conservar.id:
+            await db.delete(actual)
+            descartados += 1
+            por_fecha[c.fecha] = c
+        else:
+            await db.delete(c)
+            descartados += 1
+    await db.flush()
+    mover_comidas = [c.id for c in por_fecha.values() if c.persona_id != conservar.id]
+    if mover_comidas:
+        comidas_movidas = (
+            await db.execute(update(Comida).where(Comida.id.in_(mover_comidas)).values(persona_id=conservar.id))
+        ).rowcount
+
+    ppaas_movidas = 0
+    ppaas = (
+        await db.execute(
+            select(AtencionPPAA)
+            .where(AtencionPPAA.persona_id.in_([conservar.id, *unir_ids]))
+            .order_by(AtencionPPAA.id)
+        )
+    ).scalars().all()
+    por_fecha = {}
+    for a in ppaas:
+        actual = por_fecha.get(a.fecha)
+        if actual is None:
+            por_fecha[a.fecha] = a
+        elif a.persona_id == conservar.id and actual.persona_id != conservar.id:
+            await db.delete(actual)
+            descartados += 1
+            por_fecha[a.fecha] = a
+        else:
+            await db.delete(a)
+            descartados += 1
+    await db.flush()
+    mover_ppaas = [a.id for a in por_fecha.values() if a.persona_id != conservar.id]
+    if mover_ppaas:
+        ppaas_movidas = (
+            await db.execute(
+                update(AtencionPPAA).where(AtencionPPAA.id.in_(mover_ppaas)).values(persona_id=conservar.id)
+            )
+        ).rowcount
+
+    # Si la misma medición o entrega quedó cargada dos veces (en los dos registros), se deja una.
     vistos = set()
     for r in (
         await db.execute(select(RegistroSignosVitales).where(RegistroSignosVitales.persona_id == conservar.id).order_by(RegistroSignosVitales.id))
@@ -369,12 +431,6 @@ async def unificar_personas(pedido: UnificarRequest, db: AsyncSession = Depends(
             await db.delete(k)
             descartados += 1
         vistos.add(clave)
-    vistos = set()
-    for c in (await db.execute(select(Comida).where(Comida.persona_id == conservar.id).order_by(Comida.id))).scalars():
-        if c.fecha in vistos:
-            await db.delete(c)
-            descartados += 1
-        vistos.add(c.fecha)
 
     await db.execute(
         delete(PersonasDistintas).where(
@@ -392,6 +448,7 @@ async def unificar_personas(pedido: UnificarRequest, db: AsyncSession = Depends(
         "signos_movidos": signos_movidos,
         "kits_movidos": kits_movidos,
         "comidas_movidas": comidas_movidas,
+        "ppaas_movidas": ppaas_movidas,
         "duplicados_descartados": descartados,
     }
 
@@ -428,6 +485,9 @@ async def obtener_persona(persona_id: int, db: AsyncSession = Depends(get_sessio
     ).scalar_one()
     item.total_kits = (await db.execute(select(func.count(Kit.id)).where(Kit.persona_id == persona_id))).scalar_one()
     item.total_comidas = (await db.execute(select(func.count(Comida.id)).where(Comida.persona_id == persona_id))).scalar_one()
+    item.total_ppaas = (
+        await db.execute(select(func.count(AtencionPPAA.id)).where(AtencionPPAA.persona_id == persona_id))
+    ).scalar_one()
     return item
 
 

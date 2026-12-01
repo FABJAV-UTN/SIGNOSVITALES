@@ -35,6 +35,8 @@ function GrupoRepetidos({ grupo, onResuelto }) {
     nacimiento: principal?.fecha_nacimiento || elegidas.map((p) => p.fecha_nacimiento).find(Boolean) || null,
     signos: elegidas.reduce((n, p) => n + (p.total_signos || 0), 0),
     kits: elegidas.reduce((n, p) => n + (p.total_kits || 0), 0),
+    comidas: elegidas.reduce((n, p) => n + (p.total_comidas || 0), 0),
+    ppaas: elegidas.reduce((n, p) => n + (p.total_ppaas || 0), 0),
   };
 
   function alternar(id) {
@@ -60,7 +62,7 @@ function GrupoRepetidos({ grupo, onResuelto }) {
         await api.post("/personas/distintas", { pares: fuera.map((p) => [conservar, p.id]) });
       }
       onResuelto(
-        `Unificado en ${nombreDe(res.data.persona)}: ${res.data.persona.total_signos} signos y ${res.data.persona.total_kits} kits` +
+        `Unificado en ${nombreDe(res.data.persona)}: ${res.data.persona.total_signos} signos, ${res.data.persona.total_kits} kits, ${res.data.persona.total_comidas ?? 0} comidas y ${res.data.persona.total_ppaas ?? 0} PPAA` +
           (res.data.duplicados_descartados ? ` (se descartaron ${res.data.duplicados_descartados} registros repetidos idénticos)` : "") +
           "."
       );
@@ -101,6 +103,8 @@ function GrupoRepetidos({ grupo, onResuelto }) {
               <th className="desktop-only">Nacimiento</th>
               <th className="num">Signos</th>
               <th className="num">Kits</th>
+              <th className="num">Comidas</th>
+              <th className="num">PPAA</th>
             </tr>
           </thead>
           <tbody>
@@ -131,6 +135,8 @@ function GrupoRepetidos({ grupo, onResuelto }) {
                   <td className="desktop-only">{p.fecha_nacimiento ? fechaCorta(p.fecha_nacimiento) : <span className="text-muted">—</span>}</td>
                   <td className="num">{p.total_signos}</td>
                   <td className="num">{p.total_kits}</td>
+                  <td className="num">{p.total_comidas ?? 0}</td>
+                  <td className="num">{p.total_ppaas ?? 0}</td>
                 </tr>
               );
             })}
@@ -150,7 +156,7 @@ function GrupoRepetidos({ grupo, onResuelto }) {
         <p className="repetidos-resultado">
           Queda <strong>{nombreDe(principal)}</strong>
           {resultado.dni ? ` · DNI ${resultado.dni}` : " · sin DNI"}
-          {resultado.nacimiento ? ` · nació el ${fechaCorta(resultado.nacimiento)}` : ""} · {resultado.signos} signos · {resultado.kits} kits.
+          {resultado.nacimiento ? ` · nació el ${fechaCorta(resultado.nacimiento)}` : ""} · {resultado.signos} signos · {resultado.kits} kits · {resultado.comidas} comidas · {resultado.ppaas} PPAA.
           {fuera.length > 0 && (
             <span className="text-muted"> {fuera.map(nombreDe).join(", ")} queda(n) como persona(s) aparte.</span>
           )}

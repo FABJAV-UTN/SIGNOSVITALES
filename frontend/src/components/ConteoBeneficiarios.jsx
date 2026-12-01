@@ -13,18 +13,27 @@ function Stat({ valor, label }) {
 /**
  * Conteo de personas beneficiarias del período, por género, y de kits por tipo.
  * Usa las mismas fechas que el historial. Opciones para comparar con conteos a mano:
- * qué cuenta como atención (signos / kits) y si se cuentan personas distintas o atenciones.
+ * qué cuenta como atención (signos / kits / comida) y si se cuentan personas distintas o atenciones.
+ * Muestra además, por separado, cuántas personas tienen signos, kit y comida.
  */
 export default function ConteoBeneficiarios({ desde, hasta }) {
   const [incluirSignos, setIncluirSignos] = useState(true);
   const [incluirKits, setIncluirKits] = useState(true);
+  const [incluirComida, setIncluirComida] = useState(true);
+  const [incluirPpaa, setIncluirPpaa] = useState(true);
   const [modo, setModo] = useState("personas");
-  const key = JSON.stringify({ desde, hasta, incluirSignos, incluirKits, modo });
+  const key = JSON.stringify({ desde, hasta, incluirSignos, incluirKits, incluirComida, incluirPpaa, modo });
   const [estado, setEstado] = useState({ key: null, datos: null, error: "" });
 
   useEffect(() => {
     let cancelado = false;
-    const params = { incluir_signos: incluirSignos, incluir_kits: incluirKits, modo };
+    const params = {
+      incluir_signos: incluirSignos,
+      incluir_kits: incluirKits,
+      incluir_comida: incluirComida,
+      incluir_ppaa: incluirPpaa,
+      modo,
+    };
     if (desde) params.desde = desde;
     if (hasta) params.hasta = hasta;
     api
@@ -43,8 +52,18 @@ export default function ConteoBeneficiarios({ desde, hasta }) {
   const cargando = estado.key !== key;
   const d = estado.datos;
   const periodo = desde || hasta ? `del ${desde || "inicio"} al ${hasta || "hoy"}` : "de todo el historial";
+  const elegidas = [
+    incluirSignos && "signos",
+    incluirKits && "kits",
+    incluirComida && "comida",
+    incluirPpaa && "PPAA",
+  ].filter(Boolean);
   const queCuenta =
-    incluirSignos && incluirKits ? "con signos o con kit" : incluirSignos ? "solo con signos" : incluirKits ? "solo con kit" : "nada elegido";
+    elegidas.length === 0
+      ? "nada elegido"
+      : elegidas.length === 1
+        ? `solo con ${elegidas[0]}`
+        : `con ${elegidas.slice(0, -1).join(", ")} o ${elegidas[elegidas.length - 1]}`;
   const titulo = modo === "personas" ? "Personas atendidas" : "Atenciones";
 
   return (
@@ -60,6 +79,14 @@ export default function ConteoBeneficiarios({ desde, hasta }) {
         <label className="checkbox-label">
           <input type="checkbox" checked={incluirKits} onChange={(e) => setIncluirKits(e.target.checked)} />
           Kits
+        </label>
+        <label className="checkbox-label">
+          <input type="checkbox" checked={incluirComida} onChange={(e) => setIncluirComida(e.target.checked)} />
+          Comida
+        </label>
+        <label className="checkbox-label">
+          <input type="checkbox" checked={incluirPpaa} onChange={(e) => setIncluirPpaa(e.target.checked)} />
+          PPAA (salud)
         </label>
         <span className="conteo-separador" />
         <label className="checkbox-label">
@@ -90,11 +117,22 @@ export default function ConteoBeneficiarios({ desde, hasta }) {
               {d.personas.no_binario > 0 && <Stat valor={d.personas.no_binario} label="No binario" />}
               <Stat valor={d.personas.sin_dato} label="Sin género cargado" />
             </div>
+
+            <h4 className="conteo-subtitulo">Cada tipo de atención (personas distintas)</h4>
+            <div className="conteo-grid">
+              <Stat valor={d.personas_con_signos ?? 0} label="Con signos" />
+              <Stat valor={d.personas_con_kit ?? 0} label="Con kit" />
+              <Stat valor={d.personas_con_comida ?? 0} label="Con comida" />
+              <Stat valor={d.personas_con_ppaa ?? 0} label="Con PPAA (salud)" />
+              <Stat valor={d.comidas?.total ?? 0} label="Comidas registradas" />
+              <Stat valor={d.ppaas?.total ?? 0} label="Atenciones PPAA" />
+            </div>
+
             <div className="conteo-grid">
               <Stat valor={d.kits.total} label="Kits entregados" />
-              <Stat valor={d.kits.higiene} label="Kits de higiene (PPAAS)" />
+              <Stat valor={d.kits.higiene} label="Kits de higiene" />
               <Stat valor={d.kits.abrigo} label="Kits de abrigo" />
-              <Stat valor={d.personas_con_kit} label="Personas que recibieron kit" />
+              <Stat valor={d.personas_con_kit ?? 0} label="Personas que recibieron kit" />
             </div>
 
             {d.por_dia.length > 0 && (
@@ -106,10 +144,14 @@ export default function ConteoBeneficiarios({ desde, hasta }) {
                       <tr>
                         <th>Fecha</th>
                         <th>Lugar</th>
-                        <th className="num">Personas</th>
+                        <th className="num" title="Personas distintas ese día (sin repetir entre signos, kits y comida)">Personas</th>
                         <th className="num">Mujeres</th>
                         <th className="num">Varones</th>
                         <th className="num">Sin género</th>
+                        <th className="num">Signos</th>
+                        <th className="num">Kits</th>
+                        <th className="num">Comida</th>
+                        <th className="num">PPAA</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -121,6 +163,10 @@ export default function ConteoBeneficiarios({ desde, hasta }) {
                           <td className="num">{dia.mujeres}</td>
                           <td className="num">{dia.varones}</td>
                           <td className="num">{dia.sin_dato + dia.no_binario}</td>
+                          <td className="num">{dia.con_signos ?? 0}</td>
+                          <td className="num">{dia.con_kit ?? 0}</td>
+                          <td className="num">{dia.con_comida ?? 0}</td>
+                          <td className="num">{dia.con_ppaa ?? 0}</td>
                         </tr>
                       ))}
                     </tbody>

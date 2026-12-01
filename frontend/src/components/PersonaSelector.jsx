@@ -34,6 +34,8 @@ export default function PersonaSelector({ persona, onChange, personaIdInicial = 
           <div className="text-muted small">
             {textoDni(persona)}
             {persona.total_signos !== undefined && ` · ${persona.total_signos} signos · ${persona.total_kits} kits`}
+            {persona.total_comidas !== undefined && ` · ${persona.total_comidas} comidas`}
+            {persona.total_ppaas !== undefined && ` · ${persona.total_ppaas} PPAA`}
             {persona.situacion_de_calle ? " · En situación de calle" : ""}
           </div>
           {children}

@@ -198,6 +198,7 @@ class PersonaListItem(PersonaRead):
     total_signos: int = 0
     total_kits: int = 0
     total_comidas: int = 0
+    total_ppaas: int = 0
 
 
 class PersonaUpdate(BaseModel):
@@ -617,6 +618,7 @@ class UnificarResponse(BaseModel):
     signos_movidos: int
     kits_movidos: int
     comidas_movidas: int = 0
+    ppaas_movidas: int = 0
     duplicados_descartados: int
 
 
@@ -684,5 +686,82 @@ class ComidaBulkRequest(BaseModel):
 
 
 class ComidaBulkResponse(BaseModel):
+    ok: int
+    errores: list[str]
+
+
+# ---------- Atención de salud (PPAA) ----------
+# PPAA = primeros auxilios / puesto sanitario. No es el kit de higiene (PPAAS):
+# una curación puede registrarse sin signos vitales y no genera comida ni kit.
+
+class PPAACreate(BaseModel):
+    persona_id: Optional[int] = None
+    dni: Optional[constr(pattern=DNI_REGEX)] = None
+    fecha: Optional[date] = None
+    detalle: Optional[constr(max_length=300)] = None
+    lugar: Optional[constr(max_length=180)] = None
+
+    @field_validator("dni", mode="before")
+    @classmethod
+    def clean_dni(cls, v: Any) -> Optional[str]:
+        return limpiar_dni_opcional(v)
+
+    @field_validator("fecha", mode="before")
+    @classmethod
+    def clean_fecha(cls, v: Any) -> Any:
+        return _normalize_date_value(v)
+
+    @field_validator("detalle", "lugar", mode="before")
+    @classmethod
+    def clean_texto(cls, v: Any) -> Optional[str]:
+        return limpiar_texto_opcional(v)
+
+    @model_validator(mode="after")
+    def requiere_persona(self):
+        if self.persona_id is None and not self.dni:
+            raise ValueError("Falta indicar la persona (persona_id)")
+        return self
+
+
+class PPAARead(BaseModel):
+    id: int
+    persona_id: int
+    fecha: date
+    detalle: Optional[str] = None
+    lugar: Optional[str] = None
+    persona: PersonaRead
+
+    model_config = {"from_attributes": True}
+
+
+class PPAABulkRow(DatosPersonaFila):
+    persona_id: Optional[int] = None
+    fila: Optional[int] = None
+    fecha: date
+    detalle: Optional[str] = None
+    lugar: Optional[str] = None
+
+    @field_validator("fecha", mode="before")
+    @classmethod
+    def clean_fecha(cls, v: Any) -> Any:
+        return _normalize_date_value(v)
+
+    @field_validator("detalle", "lugar", mode="before")
+    @classmethod
+    def clean_texto(cls, v: Any) -> Optional[str]:
+        return limpiar_texto_opcional(v)
+
+    @model_validator(mode="after")
+    def requiere_persona(self):
+        if self.persona_id is None and not self.tiene_datos_persona():
+            raise ValueError("falta la persona: completar Nombre y Apellido, DNI o ambos")
+        return self
+
+
+class PPAABulkRequest(BaseModel):
+    rows: list[Optional[dict[str, Any]]]
+
+
+class PPAABulkResponse(BaseModel):
     ok: int
     errores: list[str]

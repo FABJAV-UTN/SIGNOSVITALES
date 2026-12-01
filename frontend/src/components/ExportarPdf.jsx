@@ -135,6 +135,8 @@ export default function ExportarPdf() {
                   <th className="desktop-only">DNI</th>
                   <th className="num">Signos</th>
                   <th className="num">Kits</th>
+                  <th className="num">Comidas</th>
+                  <th className="num">PPAA</th>
                 </tr>
               </thead>
               <tbody>
@@ -156,6 +158,8 @@ export default function ExportarPdf() {
                     <td className="desktop-only">{p.dni || <span className="text-muted">—</span>}</td>
                     <td className="num">{p.total_signos ?? 0}</td>
                     <td className="num">{p.total_kits ?? 0}</td>
+                    <td className="num">{p.total_comidas ?? 0}</td>
+                    <td className="num">{p.total_ppaas ?? 0}</td>
                   </tr>
                 ))}
               </tbody>

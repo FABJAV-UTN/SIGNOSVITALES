@@ -20,6 +20,7 @@ class Persona(Base):
     registros = relationship("RegistroSignosVitales", back_populates="persona", cascade="all, delete-orphan")
     kits = relationship("Kit", back_populates="persona", cascade="all, delete-orphan")
     comidas = relationship("Comida", back_populates="persona", cascade="all, delete-orphan")
+    atenciones_ppaa = relationship("AtencionPPAA", back_populates="persona", cascade="all, delete-orphan")
 
 class Operativo(Base):
     __tablename__ = "operativos"
@@ -68,6 +69,25 @@ class Comida(Base):
     fecha = Column(Date, nullable=False, default=date.today)
 
     persona = relationship("Persona", back_populates="comidas")
+
+
+class AtencionPPAA(Base):
+    """Atención de salud (PPAA: primeros auxilios / puesto sanitario) por persona y fecha.
+
+    Es distinta de los signos vitales y de los kits: una curación o control puede
+    registrarse sin que se hayan tomado la presión, la frecuencia ni la oxigenación.
+    `detalle` guarda el motivo/atención realizada y `lugar` el puesto o equipo.
+    """
+    __tablename__ = "atenciones_ppaa"
+    __table_args__ = (UniqueConstraint("persona_id", "fecha", name="uq_ppaas_persona_fecha"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    persona_id = Column(Integer, ForeignKey("personas.id", ondelete="CASCADE"), nullable=False)
+    fecha = Column(Date, nullable=False, default=date.today)
+    detalle = Column(String(300), nullable=True)
+    lugar = Column(String(180), nullable=True)
+
+    persona = relationship("Persona", back_populates="atenciones_ppaa")
 
 class PersonasDistintas(Base):
     """Pares de personas que alguien marcó como "no son la misma persona" en la pantalla de

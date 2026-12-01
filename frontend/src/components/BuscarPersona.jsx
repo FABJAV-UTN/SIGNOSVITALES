@@ -99,6 +99,12 @@ export default function BuscarPersona() {
                     <th className="num" title="Kits entregados">
                       Kits
                     </th>
+                    <th className="num" title="Asistencias con comida registradas">
+                      Comida
+                    </th>
+                    <th className="num" title="Atenciones PPAA (salud) registradas">
+                      PPAA
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -126,6 +132,12 @@ export default function BuscarPersona() {
                       </td>
                       <td className="num">
                         <Contador valor={persona.total_kits ?? 0} />
+                      </td>
+                      <td className="num">
+                        <Contador valor={persona.total_comidas ?? 0} />
+                      </td>
+                      <td className="num">
+                        <Contador valor={persona.total_ppaas ?? 0} />
                       </td>
                     </tr>
                   ))}

@@ -110,7 +110,7 @@ export default function HistorialKits() {
             <div style={{ fontSize: "1.8rem", fontWeight: "bold", color: "#166534" }}>
               {totalPpaas}
             </div>
-            <div style={{ fontSize: "0.9rem", color: "#6b6b6b" }}>Kits PPAAS (Higiene)</div>
+            <div style={{ fontSize: "0.9rem", color: "#6b6b6b" }}>Kits de higiene</div>
           </div>
           <div
             style={{
@@ -232,7 +232,7 @@ export default function HistorialKits() {
               Tipo de kit
               <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)}>
                 <option value="">Todos los tipos</option>
-                <option value="PPAAS">PPAAS (Higiene)</option>
+                <option value="PPAAS">Higiene (PPAAS)</option>
                 <option value="ABRIGO">ABRIGO</option>
               </select>
             </label>
