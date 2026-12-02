@@ -350,6 +350,64 @@ td {
   margin: 0 0 0.75rem;
 }
 
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.75rem 1rem;
+  align-items: end;
+}
+
+.form-grid-wide {
+  grid-column: 1 / -1;
+}
+
+.form-grid textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.45rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.conciliacion-diferencia {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.6rem 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border);
+  align-items: end;
+}
+
+.conciliacion-diferencia label,
+.conciliacion-cierre pre {
+  min-width: 0;
+}
+
+.conciliacion-parametros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 1rem 0;
+}
+
+.conciliacion-cierre {
+  padding: 0.75rem 0;
+  overflow-wrap: anywhere;
+}
+
+.conciliacion-cierre pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 360px;
+  overflow: auto;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem;
+}
+
 .split-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
@@ -1306,40 +1364,4 @@ details.alert summary {
   color: var(--primary);
   font-size: 0.9rem;
   margin-bottom: 0.5rem;
-}
-
-/* Conteo mensual: tabla ancha con columnas agrupadas */
-.tabla-conteos-mensuales {
-  min-width: 900px;
-  font-size: 0.82rem;
-}
-
-.tabla-conteos-mensuales th,
-.tabla-conteos-mensuales td {
-  padding: 0.5rem 0.35rem;
-}
-
-.tabla-conteos-mensuales th {
-  font-size: 0.76rem;
-  line-height: 1.2;
-  vertical-align: bottom;
-}
-
-.tabla-conteos-mensuales th.grupo-col {
-  text-align: center;
-  background: rgba(227, 0, 15, 0.05);
-  border-left: 1px solid var(--border);
-}
-
-.tabla-conteos-mensuales th.grupo-col:first-of-type {
-  border-left: none;
-}
-
-.tabla-conteos-mensuales tbody td:first-child {
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.tabla-conteos-mensuales th[colspan] {
-  border-bottom: 1px solid var(--border);
 }

@@ -1,1 +1,18 @@
-Generic single-database configuration.
+# Migraciones de esquema
+
+Alembic es la autoridad para crear y evolucionar el esquema PostgreSQL. Las
+migraciones de datos históricas de `app/migrations.py` son independientes,
+específicas de SQLite y no deben repetirse en el destino PostgreSQL.
+
+La URL se obtiene de `SIGNOS_VITALES_DB_URL`. Por ejemplo, con el entorno
+configurado desde el `.env` local:
+
+```bash
+uv run alembic upgrade head
+uv run alembic current
+```
+
+`0001_initial` describe el esquema operativo completo y `0002_conciliacion`
+agrega las tablas de fuentes, diferencias e historial de cierres. Antes de
+aplicar migraciones a un entorno con datos, verificar el destino, respaldo,
+restauración y plan de reversión. No apuntar tests a la base operativa.

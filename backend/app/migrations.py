@@ -136,11 +136,15 @@ MIGRACIONES = [
 
 
 async def run_data_migrations(engine: AsyncEngine) -> None:
+    if engine.dialect.name != "sqlite":
+        raise RuntimeError(
+            "Historical data migrations are SQLite-only; transfer their recorded state instead of replaying them."
+        )
     async with engine.begin() as conn:
         await conn.execute(
             text(
                 "CREATE TABLE IF NOT EXISTS app_data_migrations ("
-                "name VARCHAR(120) PRIMARY KEY, applied_at DATETIME DEFAULT CURRENT_TIMESTAMP)"
+                "name VARCHAR(120) PRIMARY KEY, applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"
             )
         )
         aplicadas = {row[0] for row in (await conn.execute(text("SELECT name FROM app_data_migrations"))).all()}

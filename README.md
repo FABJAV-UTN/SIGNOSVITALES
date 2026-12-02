@@ -17,6 +17,7 @@ Proyecto de Práctica Profesional Supervisada (PPS), Tecnicatura Universitaria e
   - las fechas se leen desde el valor real de la celda, sin importar el formato con que se muestren;
   - antes de guardar hay una **revisión previa**: se confirman los nombres parecidos a personas existentes (por ejemplo, «Norma Dias» → «Norma Díaz») y se elige a quién crear si no está en la base;
   - los duplicados no se cargan dos veces y los errores se informan con el número de fila del Excel.
+- **Planillas escaneadas:** no se cargan PDFs ni imágenes; transcribí los datos revisados a la plantilla Excel y usá la carga masiva correspondiente.
 - **Operativo activo:** lugar, día y hora de la jornada; cada registro de signos queda asociado al operativo.
 - **Roles:** `voluntario` (carga y consulta del día) y `admin` (además, historial completo de signos).
 - **Uso desde el celular:** interfaz responsiva, con pestañas en el historial.
@@ -25,8 +26,8 @@ Proyecto de Práctica Profesional Supervisada (PPS), Tecnicatura Universitaria e
 
 | Parte | Tecnologías |
 |---|---|
-| Backend | Python 3.12, FastAPI, SQLAlchemy 2 (async) + aiosqlite, Pydantic v2, Uvicorn, dependencias con `uv` |
-| Base de datos | SQLite (un archivo en `backend/data/`, montado como volumen) |
+| Backend | Python 3.12, FastAPI, SQLAlchemy 2 (async), Pydantic v2, Uvicorn, dependencias con `uv` |
+| Base de datos | SQLite en el Compose predeterminado; PostgreSQL está preparado como alternativa, pendiente de migración validada |
 | Autenticación | JWT (python-jose, HS256, 24 h) y contraseñas con bcrypt |
 | Frontend | React 19, Vite, React Router, Axios, Recharts, SheetJS (lectura de Excel) |
 | Despliegue | Docker Compose: Nginx sirve el frontend y hace de proxy de `/api` hacia el backend |
@@ -204,20 +205,40 @@ Antes de guardar, las tres cargas muestran la misma **revisión**:
 - Quien no está se puede crear desde ahí mismo, con o sin DNI.
 
 - **Fechas:** celda con formato de fecha, `AAAA-MM-DD` o `DD/MM/AAAA`.
-- **Género:** `V` (varón), `M` (mujer) o `No binario`. Si la planilla usa la convención vieja M/F, la M se toma como masculino.
+- **Género:** `V` (varón), `M` (mujer) o `No binario`. No importar planillas antiguas M/F sin confirmar su convención.
 - **Personas repetidas** (solo admin): la pantalla "Repetidas" agrupa los registros que por el nombre podrían ser la misma persona ("Ema" / "Emanuel", "Manu" / "Manuel", "Marelo" / "Marcelo Tercero"). En cada grupo se destilda a quien sea otra persona, se elige qué registro conservar y se unifica: los signos y kits pasan a ese registro, se completan los datos que le falten (DNI, nacimiento, género) y se descartan las mediciones idénticas repetidas. Registros con DNI distintos no se pueden unificar. "No son la misma persona" hace que el grupo no vuelva a aparecer.
 - **Personas sin DNI:** quedan con el DNI vacío y se completa después (desde "Editar datos" en la ficha o con otra planilla que lo traiga). Los DNI provisorios 90xxxxxx que usaba antes el sistema se vaciaron automáticamente.
 
-## Base de datos
+## Base de datos y migración PostgreSQL
 
 - Archivo: `backend/data/signos_vitales.db`. Contiene datos de salud de personas reales: **no se sube al repositorio** (`*.db` está en el `.gitignore`) y conviene hacer backups periódicos:
 
   ```bash
-  sudo cp backend/data/signos_vitales.db "backend/data/signos_vitales.backup-$(date +%F-%H%M).db"
+  # Con el backend detenido; reemplazá la ruta por una carpeta privada fuera del repo.
+  sqlite3 backend/data/signos_vitales.db ".backup '/ruta-segura/signos-vitales-AAAAmmdd-HHMM.db'"
+  sqlite3 "/ruta-segura/signos-vitales-AAAAmmdd-HHMM.db" "PRAGMA integrity_check;"
   ```
 
 - No borres la tabla `app_data_migrations`: registra correcciones de datos ya aplicadas (por ejemplo, la conversión del género) para que no se repitan.
 - Para consultar, borrar o vaciar la base desde la consola, hay una guía aparte (`MANEJO_BASE_DE_DATOS.md`).
+- El Compose predeterminado continúa usando SQLite. `docker-compose.postgres.yml` es una configuración alternativa, con PostgreSQL en red interna, volumen persistente y healthcheck; no publica el puerto de PostgreSQL y no monta el archivo SQLite en el backend.
+- No cambies al Compose alternativo hasta tener respaldo consistente, migración ejecutada en destino aislado, conciliación PASS, restauración probada y aprobación del cambio de conexión/despliegue. No borres el archivo SQLite ni uses `docker compose down -v`.
+- Alembic es la autoridad del esquema PostgreSQL. El Compose alternativo corre `alembic upgrade head` antes del backend; el arranque en PostgreSQL falla si la revisión no coincide. SQLite conserva su inicialización actual y sus migraciones históricas, que no se reproducen sobre PostgreSQL.
+- La transferencia explícita conserva IDs, nulls, timestamps, registros de `app_data_migrations` y asociaciones. Usa `SISVAP_SQLITE_SOURCE_URL` y `SISVAP_POSTGRES_MIGRATION_URL` configuradas en el entorno; el comando no usa la URL habitual de la aplicación como destino implícito:
+
+  ```bash
+  cd backend
+  set -a; source ../.env; set +a
+  uv run alembic upgrade head
+  export SISVAP_SQLITE_SOURCE_URL=sqlite+aiosqlite:///./data/signos_vitales.db
+  export SISVAP_POSTGRES_MIGRATION_URL="$SIGNOS_VITALES_DB_URL"
+  uv run python -m app.transferencia_postgresql migrar
+  uv run python -m app.transferencia_postgresql validar
+  ```
+
+- `migrar` exige que las tablas operativas del destino estén vacías y ejecuta la carga en una transacción; ante una diferencia revierte la carga. `validar` no modifica datos. Ambos comandos comparan huellas por tabla, IDs, invariantes y el conteo mensual sin imprimir nombres, DNI ni filas.
+
+La conciliación de fuentes está disponible para administradores en `/api/conciliacion`: conserva las filas originales, las referencias a página/fila, el historial de revisiones humanas y diferencias en ambos sentidos. La comparación agrupa las fuentes vigentes del mes para no marcar como sobrantes los eventos contenidos en otro archivo. Los cierres mensuales son versionados e inmutables; requieren resolver o explicar las diferencias. Para una misma referencia de fuente, se incluye la versión cargada más recientemente y se conserva la anterior para auditoría. Los registros de fuente no se consideran identidad: solo se asocian a `personas.id` tras confirmación humana.
 
 ## Desarrollo y pruebas
 

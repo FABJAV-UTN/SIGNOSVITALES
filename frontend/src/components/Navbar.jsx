@@ -81,15 +81,6 @@ export default function Navbar() {
         )}
         {isAdmin && (
           <NavLink
-            to="/conteos"
-            className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}
-            onClick={() => setOpen(false)}
-          >
-            Conteos
-          </NavLink>
-        )}
-        {isAdmin && (
-          <NavLink
             to="/personas/repetidas"
             className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}
             onClick={() => setOpen(false)}

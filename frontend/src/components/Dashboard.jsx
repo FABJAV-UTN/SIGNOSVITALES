@@ -54,11 +54,6 @@ export default function Dashboard() {
             </Link>
           )}
           {isAdmin && (
-            <Link to="/conteos" className="card-action">
-              Conteos mensuales
-            </Link>
-          )}
-          {isAdmin && (
             <Link to="/personas/repetidas" className="card-action">
               Personas repetidas
             </Link>

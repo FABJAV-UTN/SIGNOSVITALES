@@ -1,0 +1,67 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      network: host
+    container_name: vital_backend_postgres
+    expose:
+      - "8000"
+    restart: unless-stopped
+    networks:
+      - vital-postgres-net
+    volumes:
+      - sisvap-ocr-data:/app/data/ocr_uploads
+    environment:
+      - TZ=America/Argentina/Buenos_Aires
+      - SISVAP_ADMIN_PASSWORD=${SISVAP_ADMIN_PASSWORD:?Falta SISVAP_ADMIN_PASSWORD}
+      - SISVAP_VOLUNTARIO_PASSWORD=${SISVAP_VOLUNTARIO_PASSWORD:?Falta SISVAP_VOLUNTARIO_PASSWORD}
+      - SISVAP_SECRET_KEY=${SISVAP_SECRET_KEY:-}
+      - SIGNOS_VITALES_DB_URL=${SIGNOS_VITALES_DB_URL:?Definí SIGNOS_VITALES_DB_URL para PostgreSQL}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - uv run alembic upgrade head && exec uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: vital_frontend_postgres
+    ports:
+      - "${SISVAP_PORT:-8080}:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - vital-postgres-net
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: vital_postgres
+    environment:
+      POSTGRES_DB: ${SISVAP_POSTGRES_DB:?Definí SISVAP_POSTGRES_DB}
+      POSTGRES_USER: ${SISVAP_POSTGRES_USER:?Definí SISVAP_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${SISVAP_POSTGRES_PASSWORD:?Definí SISVAP_POSTGRES_PASSWORD}
+    volumes:
+      - sisvap-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - vital-postgres-net
+
+networks:
+  vital-postgres-net:
+    driver: bridge
+
+volumes:
+  sisvap-postgres-data:
+  sisvap-ocr-data:

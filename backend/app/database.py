@@ -13,6 +13,8 @@ AsyncSessionLocal = sessionmaker(engine, class_=AsyncSession, expire_on_commit=F
 Base = declarative_base()
 
 async def init_db() -> None:
+    if engine.dialect.name != "sqlite":
+        raise RuntimeError("PostgreSQL schema must be managed with Alembic, not create_all().")
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 

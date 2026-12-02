@@ -17,7 +17,6 @@ import RegistrarComida from "./components/RegistrarComida";
 import CargaMasivaComida from "./components/CargaMasivaComida";
 import RegistrarPPAA from "./components/RegistrarPPAA";
 import CargaMasivaPPAA from "./components/CargaMasivaPPAA";
-import ConteosMensuales from "./components/ConteosMensuales";
 import Cumpleanos from "./components/Cumpleanos";
 import PersonasRepetidas from "./components/PersonasRepetidas";
 import ExportarPdf from "./components/ExportarPdf";
@@ -167,16 +166,6 @@ function AppRoutes() {
             <ProtectedRoute>
               <AdminRoute>
                 <Historial />
-              </AdminRoute>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/conteos"
-          element={
-            <ProtectedRoute>
-              <AdminRoute>
-                <ConteosMensuales />
               </AdminRoute>
             </ProtectedRoute>
           }
