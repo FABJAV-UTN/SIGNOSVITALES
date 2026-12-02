@@ -60,6 +60,64 @@ async def exportar_pdf_signos(pedido: PedidoPdf, db: AsyncSession = Depends(get_
     )
 
 
+def _aplicar_rango(query, columna, desde: date | None, hasta: date | None):
+    if desde:
+        query = query.where(columna >= desde)
+    if hasta:
+        query = query.where(columna <= hasta)
+    return query
+
+
+def _partes_atenciones(
+    desde: date | None,
+    hasta: date | None,
+    incluir_signos: bool,
+    incluir_kits: bool,
+    incluir_comida: bool,
+    incluir_ppaa: bool,
+):
+    partes = []
+    if incluir_signos:
+        q = (
+            select(
+                RegistroSignosVitales.persona_id.label("persona_id"),
+                RegistroSignosVitales.fecha.label("fecha"),
+                Operativo.lugar.label("lugar"),
+            )
+            .join(Operativo, Operativo.id == RegistroSignosVitales.operativo_id)
+        )
+        partes.append(_aplicar_rango(q, RegistroSignosVitales.fecha, desde, hasta))
+    if incluir_kits:
+        q = select(
+            Kit.persona_id.label("persona_id"),
+            Kit.fecha_entrega.label("fecha"),
+            literal("Entrega de kits").label("lugar"),
+        )
+        partes.append(_aplicar_rango(q, Kit.fecha_entrega, desde, hasta))
+    if incluir_comida:
+        q = select(
+            Comida.persona_id.label("persona_id"),
+            Comida.fecha.label("fecha"),
+            literal("Comida").label("lugar"),
+        )
+        partes.append(_aplicar_rango(q, Comida.fecha, desde, hasta))
+    if incluir_ppaa:
+        q = select(
+            AtencionPPAA.persona_id.label("persona_id"),
+            AtencionPPAA.fecha.label("fecha"),
+            literal("PPAA").label("lugar"),
+        )
+        partes.append(_aplicar_rango(q, AtencionPPAA.fecha, desde, hasta))
+    return partes
+
+
+def _validar_filtros_conteo(desde: date | None, hasta: date | None, modo: str) -> None:
+    if desde and hasta and desde > hasta:
+        raise HTTPException(status_code=400, detail="La fecha 'desde' es posterior a 'hasta'.")
+    if modo not in ("personas", "atenciones"):
+        raise HTTPException(status_code=400, detail="modo tiene que ser 'personas' o 'atenciones'.")
+
+
 @router.get("/conteo", dependencies=[Depends(require_admin)])
 async def conteo_beneficiarios(
     desde: date | None = None,
@@ -79,60 +137,10 @@ async def conteo_beneficiarios(
     También devuelve el desglose por día y los totales de cada tipo de atención
     (signos, kits, comida y PPAA), para comparar con las planillas.
     """
-    if desde and hasta and desde > hasta:
-        raise HTTPException(status_code=400, detail="La fecha 'desde' es posterior a 'hasta'.")
-    if modo not in ("personas", "atenciones"):
-        raise HTTPException(status_code=400, detail="modo tiene que ser 'personas' o 'atenciones'.")
+    _validar_filtros_conteo(desde, hasta, modo)
 
     # (persona, fecha, lugar) de cada atención según lo elegido.
-    partes = []
-    if incluir_signos:
-        q = (
-            select(
-                RegistroSignosVitales.persona_id.label("persona_id"),
-                RegistroSignosVitales.fecha.label("fecha"),
-                Operativo.lugar.label("lugar"),
-            )
-            .join(Operativo, Operativo.id == RegistroSignosVitales.operativo_id)
-        )
-        if desde:
-            q = q.where(RegistroSignosVitales.fecha >= desde)
-        if hasta:
-            q = q.where(RegistroSignosVitales.fecha <= hasta)
-        partes.append(q)
-    if incluir_kits:
-        q = select(
-            Kit.persona_id.label("persona_id"),
-            Kit.fecha_entrega.label("fecha"),
-            literal("Entrega de kits").label("lugar"),
-        )
-        if desde:
-            q = q.where(Kit.fecha_entrega >= desde)
-        if hasta:
-            q = q.where(Kit.fecha_entrega <= hasta)
-        partes.append(q)
-    if incluir_comida:
-        q = select(
-            Comida.persona_id.label("persona_id"),
-            Comida.fecha.label("fecha"),
-            literal("Comida").label("lugar"),
-        )
-        if desde:
-            q = q.where(Comida.fecha >= desde)
-        if hasta:
-            q = q.where(Comida.fecha <= hasta)
-        partes.append(q)
-    if incluir_ppaa:
-        q = select(
-            AtencionPPAA.persona_id.label("persona_id"),
-            AtencionPPAA.fecha.label("fecha"),
-            literal("PPAA").label("lugar"),
-        )
-        if desde:
-            q = q.where(AtencionPPAA.fecha >= desde)
-        if hasta:
-            q = q.where(AtencionPPAA.fecha <= hasta)
-        partes.append(q)
+    partes = _partes_atenciones(desde, hasta, incluir_signos, incluir_kits, incluir_comida, incluir_ppaa)
 
     # Cantidades por día de cada tipo de atención, independientes de lo que se
     # haya elegido contar en el total (sirven para mostrar cada conteo por separado).
@@ -254,6 +262,237 @@ async def conteo_beneficiarios(
         "ppaas": {"total": total_ppaas},
         "kits": kits,
         "por_dia": por_dia,
+    }
+
+
+_TITULOS_GRUPO = {
+    "total": "Personas atendidas",
+    "mujeres": "Mujeres",
+    "varones": "Varones",
+    "no_binario": "No binario",
+    "sin_dato": "Sin género cargado",
+    "con_signos": "Personas con signos vitales",
+    "con_kit": "Personas que recibieron kit",
+    "con_comida": "Personas asistidas con comida",
+    "con_ppaa": "Personas con atención PPAA",
+    "comidas_total": "Comidas registradas",
+    "ppaas_total": "Atenciones PPAA",
+    "kits_total": "Kits entregados",
+    "kits_higiene": "Kits de higiene",
+    "kits_abrigo": "Kits de abrigo",
+}
+
+
+def _etiqueta_kit(tipo: str) -> str:
+    if tipo == "PPAAS":
+        return "Higiene"
+    if tipo == "ABRIGO":
+        return "Abrigo"
+    return tipo
+
+
+def _persona_dict(p: Persona) -> dict:
+    return {
+        "persona_id": p.id,
+        "nombre": p.nombre,
+        "apellido": p.apellido,
+        "dni": p.dni,
+        "genero": p.genero,
+    }
+
+
+def _orden_persona(item: dict) -> tuple:
+    return (item["apellido"].casefold(), item["nombre"].casefold(), item["persona_id"])
+
+
+@router.get("/conteo/detalle", dependencies=[Depends(require_admin)])
+async def detalle_conteo_beneficiarios(
+    grupo: str,
+    desde: date | None = None,
+    hasta: date | None = None,
+    incluir_signos: bool = True,
+    incluir_kits: bool = True,
+    incluir_comida: bool = True,
+    incluir_ppaa: bool = True,
+    modo: str = "personas",
+    db: AsyncSession = Depends(get_session),
+):
+    """Lista las personas o registros que componen una tarjeta del conteo."""
+    _validar_filtros_conteo(desde, hasta, modo)
+    if grupo not in _TITULOS_GRUPO:
+        raise HTTPException(status_code=400, detail="Grupo de conteo inválido.")
+
+    titulo = _TITULOS_GRUPO[grupo]
+    if grupo == "total" and modo == "atenciones":
+        titulo = "Atenciones"
+
+    if grupo in ("total", "mujeres", "varones", "no_binario", "sin_dato"):
+        partes = _partes_atenciones(desde, hasta, incluir_signos, incluir_kits, incluir_comida, incluir_ppaa)
+        items: list[dict] = []
+        if partes:
+            atenciones = (union_all(*partes) if len(partes) > 1 else partes[0]).subquery()
+            filas = (
+                await db.execute(
+                    select(atenciones.c.persona_id, atenciones.c.fecha, atenciones.c.lugar, Persona)
+                    .join(Persona, Persona.id == atenciones.c.persona_id)
+                )
+            ).all()
+            por_persona_dia: dict[tuple[int, date], tuple[set[str], Persona]] = {}
+            for persona_id, fecha, lugar, persona in filas:
+                if grupo != "total" and _clave_genero(persona.genero) != grupo:
+                    continue
+                clave = (persona_id, fecha)
+                if clave not in por_persona_dia:
+                    por_persona_dia[clave] = (set(), persona)
+                por_persona_dia[clave][0].add(lugar)
+
+            if modo == "atenciones":
+                for (persona_id, fecha), (lugares, persona) in por_persona_dia.items():
+                    items.append({
+                        **_persona_dict(persona),
+                        "fecha": fecha,
+                        "detalle": ", ".join(sorted(lugares)),
+                    })
+                items.sort(key=lambda x: (-x["fecha"].toordinal(), *_orden_persona(x)))
+            else:
+                por_persona: dict[int, dict] = {}
+                for (persona_id, fecha), (lugares, persona) in por_persona_dia.items():
+                    entrada = por_persona.setdefault(
+                        persona_id,
+                        {**_persona_dict(persona), "fechas": set(), "lugares": set()},
+                    )
+                    entrada["fechas"].add(fecha)
+                    entrada["lugares"].update(lugares)
+                for entrada in por_persona.values():
+                    fechas_ord = sorted(entrada["fechas"], reverse=True)
+                    items.append({
+                        "persona_id": entrada["persona_id"],
+                        "nombre": entrada["nombre"],
+                        "apellido": entrada["apellido"],
+                        "dni": entrada["dni"],
+                        "genero": entrada["genero"],
+                        "cantidad": len(fechas_ord),
+                        "fechas": fechas_ord,
+                        "detalle": ", ".join(sorted(entrada["lugares"])),
+                    })
+                items.sort(key=_orden_persona)
+        return {
+            "grupo": grupo,
+            "titulo": titulo,
+            "tipo_vista": "atenciones" if modo == "atenciones" else "personas",
+            "total": len(items),
+            "items": items,
+        }
+
+    if grupo in ("con_signos", "con_kit", "con_comida", "con_ppaa"):
+        agrupado: dict[int, dict] = {}
+        if grupo == "con_signos":
+            q = (
+                select(RegistroSignosVitales.fecha, Operativo.lugar, Persona)
+                .join(Persona, Persona.id == RegistroSignosVitales.persona_id)
+                .join(Operativo, Operativo.id == RegistroSignosVitales.operativo_id)
+            )
+            filas = (await db.execute(_aplicar_rango(q, RegistroSignosVitales.fecha, desde, hasta))).all()
+            for fecha, lugar, persona in filas:
+                ent = agrupado.setdefault(persona.id, {**_persona_dict(persona), "fechas": [], "detalles": set()})
+                ent["fechas"].append(fecha)
+                if lugar:
+                    ent["detalles"].add(lugar)
+        elif grupo == "con_kit":
+            q = select(Kit.fecha_entrega, Kit.tipo, Persona).join(Persona, Persona.id == Kit.persona_id)
+            filas = (await db.execute(_aplicar_rango(q, Kit.fecha_entrega, desde, hasta))).all()
+            for fecha, tipo, persona in filas:
+                ent = agrupado.setdefault(persona.id, {**_persona_dict(persona), "fechas": [], "detalles": []})
+                ent["fechas"].append(fecha)
+                ent["detalles"].append(f"{_etiqueta_kit(tipo)} ({fecha.strftime('%d/%m/%Y')})")
+        elif grupo == "con_comida":
+            q = select(Comida.fecha, Persona).join(Persona, Persona.id == Comida.persona_id)
+            filas = (await db.execute(_aplicar_rango(q, Comida.fecha, desde, hasta))).all()
+            for fecha, persona in filas:
+                ent = agrupado.setdefault(persona.id, {**_persona_dict(persona), "fechas": [], "detalles": set()})
+                ent["fechas"].append(fecha)
+        elif grupo == "con_ppaa":
+            q = select(AtencionPPAA.fecha, AtencionPPAA.lugar, AtencionPPAA.detalle, Persona).join(
+                Persona, Persona.id == AtencionPPAA.persona_id
+            )
+            filas = (await db.execute(_aplicar_rango(q, AtencionPPAA.fecha, desde, hasta))).all()
+            for fecha, lugar, detalle, persona in filas:
+                ent = agrupado.setdefault(persona.id, {**_persona_dict(persona), "fechas": [], "detalles": []})
+                ent["fechas"].append(fecha)
+                texto = " · ".join(x for x in (lugar, detalle) if x)
+                if texto:
+                    ent["detalles"].append(texto)
+
+        items = []
+        for ent in agrupado.values():
+            fechas_ord = sorted(set(ent["fechas"]), reverse=True)
+            det = ent["detalles"]
+            detalle_txt = ", ".join(sorted(det) if isinstance(det, set) else det)
+            items.append({
+                "persona_id": ent["persona_id"],
+                "nombre": ent["nombre"],
+                "apellido": ent["apellido"],
+                "dni": ent["dni"],
+                "genero": ent["genero"],
+                "cantidad": len(ent["fechas"]),
+                "fechas": fechas_ord,
+                "detalle": detalle_txt,
+            })
+        items.sort(key=_orden_persona)
+        return {
+            "grupo": grupo,
+            "titulo": titulo,
+            "tipo_vista": "personas",
+            "total": len(items),
+            "items": items,
+        }
+
+    # Registros individuales (kits entregados, comidas registradas, atenciones PPAA)
+    items = []
+    if grupo in ("kits_total", "kits_higiene", "kits_abrigo"):
+        q = select(Kit.id, Kit.fecha_entrega, Kit.tipo, Persona).join(Persona, Persona.id == Kit.persona_id)
+        if grupo == "kits_higiene":
+            q = q.where(Kit.tipo == "PPAAS")
+        elif grupo == "kits_abrigo":
+            q = q.where(Kit.tipo == "ABRIGO")
+        filas = (await db.execute(_aplicar_rango(q, Kit.fecha_entrega, desde, hasta))).all()
+        for rid, fecha, tipo, persona in filas:
+            items.append({
+                **_persona_dict(persona),
+                "_id": rid,
+                "fecha": fecha,
+                "detalle": _etiqueta_kit(tipo),
+            })
+    elif grupo == "comidas_total":
+        q = select(Comida.id, Comida.fecha, Persona).join(Persona, Persona.id == Comida.persona_id)
+        filas = (await db.execute(_aplicar_rango(q, Comida.fecha, desde, hasta))).all()
+        for rid, fecha, persona in filas:
+            items.append({
+                **_persona_dict(persona),
+                "_id": rid,
+                "fecha": fecha,
+                "detalle": "Comida",
+            })
+    elif grupo == "ppaas_total":
+        q = select(AtencionPPAA.id, AtencionPPAA.fecha, AtencionPPAA.lugar, AtencionPPAA.detalle, Persona).join(
+            Persona, Persona.id == AtencionPPAA.persona_id
+        )
+        filas = (await db.execute(_aplicar_rango(q, AtencionPPAA.fecha, desde, hasta))).all()
+        for rid, fecha, lugar, detalle, persona in filas:
+            items.append({
+                **_persona_dict(persona),
+                "_id": rid,
+                "fecha": fecha,
+                "detalle": " · ".join(x for x in (lugar, detalle) if x) or "PPAA",
+            })
+
+    items.sort(key=lambda x: (-x["fecha"].toordinal(), *_orden_persona(x), -x.pop("_id")))
+    return {
+        "grupo": grupo,
+        "titulo": titulo,
+        "tipo_vista": "registros",
+        "total": len(items),
+        "items": items,
     }
 
 

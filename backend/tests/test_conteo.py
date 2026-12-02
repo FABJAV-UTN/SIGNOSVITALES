@@ -1,11 +1,14 @@
 import asyncio
 from datetime import date, time
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
+
+import pytest
+from fastapi import HTTPException
 
 from app.database import AsyncSessionLocal, init_db
 from app.models import AtencionPPAA, Comida, Kit, Operativo, Persona, RegistroSignosVitales
-from app.routers.reportes import conteo_beneficiarios
+from app.routers.reportes import conteo_beneficiarios, detalle_conteo_beneficiarios
 
 
 async def _preparar():
@@ -82,3 +85,67 @@ def test_conteo_atenciones_y_opciones():
     assert dias[date(2026, 9, 10)]["total"] == 4
     assert dias[date(2026, 9, 17)]["total"] == 1
     assert dias[date(2026, 9, 10)]["lugares"] == "Entrega de kits, Museo"
+
+
+def test_detalle_conteo_por_grupo():
+    async def run():
+        await _preparar()
+        async with AsyncSessionLocal() as s:
+            beto = (await s.execute(select(Persona).where(Persona.nombre == "Beto"))).scalar_one()
+            caro = (await s.execute(select(Persona).where(Persona.nombre == "Caro"))).scalar_one()
+            s.add_all([
+                Comida(persona_id=beto.id, fecha=date(2026, 9, 12)),
+                AtencionPPAA(persona_id=caro.id, fecha=date(2026, 9, 15), lugar="Plaza", detalle="Curación"),
+            ])
+            await s.commit()
+
+            # Género en modo personas
+            res_v = await detalle_conteo_beneficiarios(
+                grupo="varones", desde=date(2026, 9, 1), hasta=date(2026, 9, 30), db=s
+            )
+            assert res_v["total"] == 1
+            assert res_v["tipo_vista"] == "personas"
+            assert res_v["items"][0]["nombre"] == "Beto"
+            assert res_v["items"][0]["cantidad"] == 2
+
+            # Total en modo atenciones (Ana tuvo 2 días, Beto 2 días, Caro 2 días, Dani 1 día = 7)
+            res_at = await detalle_conteo_beneficiarios(
+                grupo="total", desde=date(2026, 9, 1), hasta=date(2026, 9, 30), modo="atenciones", db=s
+            )
+            assert res_at["tipo_vista"] == "atenciones"
+            assert res_at["total"] == 7
+
+            # Kits por tipo (septiembre: Ana ABRIGO + PPAAS, Caro PPAAS)
+            res_abrigo = await detalle_conteo_beneficiarios(
+                grupo="kits_abrigo", desde=date(2026, 9, 1), hasta=date(2026, 9, 30), db=s
+            )
+            assert res_abrigo["tipo_vista"] == "registros"
+            assert res_abrigo["total"] == 1
+            assert res_abrigo["items"][0]["nombre"] == "Ana"
+            assert res_abrigo["items"][0]["detalle"] == "Abrigo"
+
+            res_hig = await detalle_conteo_beneficiarios(
+                grupo="kits_higiene", desde=date(2026, 9, 1), hasta=date(2026, 9, 30), db=s
+            )
+            assert res_hig["total"] == 2
+            assert {i["nombre"] for i in res_hig["items"]} == {"Ana", "Caro"}
+
+            # Comida y PPAA
+            res_com = await detalle_conteo_beneficiarios(
+                grupo="con_comida", desde=date(2026, 9, 1), hasta=date(2026, 9, 30), db=s
+            )
+            assert res_com["total"] == 1 and res_com["items"][0]["nombre"] == "Beto"
+
+            res_ppaa = await detalle_conteo_beneficiarios(
+                grupo="ppaas_total", desde=date(2026, 9, 1), hasta=date(2026, 9, 30), db=s
+            )
+            assert res_ppaa["total"] == 1
+            assert res_ppaa["items"][0]["nombre"] == "Caro"
+            assert res_ppaa["items"][0]["detalle"] == "Plaza · Curación"
+
+            # Grupo inválido
+            with pytest.raises(HTTPException) as exc:
+                await detalle_conteo_beneficiarios(grupo="invalido", db=s)
+            assert exc.value.status_code == 400
+
+    asyncio.run(run())

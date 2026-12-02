@@ -11,11 +11,7 @@ function detalleError(err, porDefecto) {
 
 const nombreDe = (p) => [p.nombre, p.apellido].filter(Boolean).join(" ");
 
-/**
- * Un grupo de registros que parecen la misma persona. Se destilda a quien no corresponde
- * (ej. en "Manu / Manuel / Emanuel", Emanuel es otra persona), se elige qué registro
- * conservar y se unifica el resto en ese.
- */
+/** Un grupo de registros que podrían corresponder a una misma persona. */
 function GrupoRepetidos({ grupo, onResuelto }) {
   const [incluidas, setIncluidas] = useState(() => new Set(grupo.personas.map((p) => p.id)));
   const [conservar, setConservar] = useState(grupo.sugerida_id);
@@ -90,7 +86,7 @@ function GrupoRepetidos({ grupo, onResuelto }) {
     <section className="card repetidos-grupo">
       <h2>{grupo.personas.map(nombreDe).join(" · ")}</h2>
       <p className="text-muted small">
-        Tildá los registros que son la misma persona y elegí cuál conservar. Los signos y kits de los demás pasan a ese registro.
+        Revisá DNI, fecha y registros asociados. Seleccioná solo los registros que confirmes como la misma persona.
       </p>
       <div className="table-scroll">
         <table>
@@ -219,9 +215,8 @@ export default function PersonasRepetidas() {
       <section className="card">
         <h1>Personas repetidas</h1>
         <p className="text-muted">
-          Registros que, por el nombre, podrían ser la misma persona escrita distinto (por ejemplo “Ema” y “Emanuel”, o “Marelo” y
-          “Marcelo Tercero”). Revisá cada grupo: destildá a quien sea otra persona y unificá el resto. Si un grupo no corresponde,
-          marcalo como “No son la misma persona” y no vuelve a aparecer.
+          Las coincidencias son sugerencias. Compará DNI, fecha de nacimiento y registros asociados; no se fusiona nada
+          automáticamente. Podés dejar un grupo pendiente si no alcanza la evidencia.
         </p>
         {mensajes.map((m, i) => (
           <div key={`${m}-${i}`} className="alert alert-success">

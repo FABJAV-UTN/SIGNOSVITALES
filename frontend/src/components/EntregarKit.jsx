@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import api from "../api";
+import { etiquetaKit, nombreKit } from "../utils/kits";
 import PersonaSelector from "./PersonaSelector";
 
 const hoy = () => {
@@ -27,7 +28,7 @@ function KitsPrevios({ personaId, tipo }) {
   const yaHoy = kits.some((k) => k.tipo === tipo && k.fecha_entrega === hoy());
   return (
     <div className="kits-previos">
-      {yaHoy && <div className="alert alert-warning">Ojo: esta persona ya recibió un kit {tipo} hoy.</div>}
+      {yaHoy && <div className="alert alert-warning">Ojo: esta persona ya recibió un {etiquetaKit(tipo).toLowerCase()} hoy.</div>}
       {kits.length === 0 ? (
         <p className="text-muted small">No registra entregas anteriores.</p>
       ) : (
@@ -35,7 +36,7 @@ function KitsPrevios({ personaId, tipo }) {
           Últimas entregas:{" "}
           {kits
             .slice(0, 3)
-            .map((k) => `${k.tipo} (${k.fecha_entrega})`)
+            .map((k) => `${nombreKit(k.tipo)} (${k.fecha_entrega})`)
             .join(" · ")}
           {kits.length > 3 && ` · y ${kits.length - 3} más`}
         </p>
@@ -69,7 +70,7 @@ export default function EntregarKit() {
     setLoading(true);
     try {
       await api.post("/kits", { persona_id: persona.id, tipo });
-      setMessage(`Kit ${tipo} entregado correctamente a ${persona.nombre} ${persona.apellido}.`);
+      setMessage(`${etiquetaKit(tipo)} entregado correctamente a ${persona.nombre} ${persona.apellido}.`);
       if (personaInicial) {
         setTimeout(() => navigate("/personas/buscar"), 1500);
       } else {
@@ -115,8 +116,8 @@ export default function EntregarKit() {
             <label>
               Tipo de kit
               <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
-                <option value="PPAAS">Kit de higiene (PPAAS)</option>
-                <option value="ABRIGO">ABRIGO</option>
+                <option value="PPAAS">Kit de higiene</option>
+                <option value="ABRIGO">Kit de abrigo</option>
               </select>
             </label>
             {error && <div className="alert alert-error">{error}</div>}

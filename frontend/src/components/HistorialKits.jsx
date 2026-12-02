@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../api";
+import { etiquetaKit } from "../utils/kits";
 
 export default function HistorialKits() {
   const [dias, setDias] = useState([]);
@@ -124,7 +125,7 @@ export default function HistorialKits() {
             <div style={{ fontSize: "1.8rem", fontWeight: "bold", color: "#3730a3" }}>
               {totalAbrigo}
             </div>
-            <div style={{ fontSize: "0.9rem", color: "#6b6b6b" }}>Kits ABRIGO</div>
+            <div style={{ fontSize: "0.9rem", color: "#6b6b6b" }}>Kits de abrigo</div>
           </div>
           <div
             style={{
@@ -215,7 +216,7 @@ export default function HistorialKits() {
               Buscar por DNI o Nombre
               <input
                 type="text"
-                placeholder="Ej. 12345678 o Juan"
+                placeholder="DNI o nombre"
                 value={filtroQuery}
                 onChange={(e) => setFiltroQuery(e.target.value)}
               />
@@ -232,8 +233,8 @@ export default function HistorialKits() {
               Tipo de kit
               <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)}>
                 <option value="">Todos los tipos</option>
-                <option value="PPAAS">Higiene (PPAAS)</option>
-                <option value="ABRIGO">ABRIGO</option>
+                <option value="PPAAS">Higiene</option>
+                <option value="ABRIGO">Abrigo</option>
               </select>
             </label>
           </div>
@@ -314,7 +315,7 @@ export default function HistorialKits() {
                           color: item.tipo === "ABRIGO" ? "#3730a3" : "#166534",
                         }}
                       >
-                        Kit {item.tipo}
+                        {etiquetaKit(item.tipo)}
                       </span>
                     </td>
                   </tr>

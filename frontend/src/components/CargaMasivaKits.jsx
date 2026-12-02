@@ -14,6 +14,7 @@ import {
 } from "../utils/planillaPersona";
 import ResultadoCarga from "./ResultadoCarga";
 import RevisionCarga from "./RevisionCarga";
+import HelpTip from "./HelpTip";
 import SelectorArchivos from "./SelectorArchivos";
 import useArchivosExcel from "./useArchivosExcel";
 
@@ -32,9 +33,9 @@ function detalleError(err, porDefecto) {
 function descargarPlanillaModelo() {
   const hoja = XLSX.utils.aoa_to_sheet([
     ["Nombre", "Apellido", "DNI", "Fecha de nacimiento", "Fecha", "Tipo"],
-    ["Juan", "Pérez", "30123456", "02/01/1980", "04/06/2026", "PPAAS"],
+    ["Juan", "Pérez", "30123456", "02/01/1980", "04/06/2026", "HIGIENE"],
     ["Ana", "Gómez", "", "", "04/06/2026", "ABRIGO"],
-    ["", "", "28999888", "", "04/06/2026", "PPAAS"],
+    ["", "", "28999888", "", "04/06/2026", "HIGIENE"],
   ]);
   hoja["!cols"] = [{ wch: 16 }, { wch: 16 }, { wch: 12 }, { wch: 20 }, { wch: 12 }, { wch: 10 }];
   const instrucciones = XLSX.utils.aoa_to_sheet([
@@ -42,7 +43,7 @@ function descargarPlanillaModelo() {
     [""],
     ...INSTRUCCIONES_PERSONA.map((t, i) => [`${i + 1}. ${t}`]),
     [`${INSTRUCCIONES_PERSONA.length + 1}. Fecha: el día en que se entregó el kit (AAAA-MM-DD o DD/MM/AAAA).`],
-    [`${INSTRUCCIONES_PERSONA.length + 2}. Tipo: HIGIENE (PPAAS) o ABRIGO.`],
+    [`${INSTRUCCIONES_PERSONA.length + 2}. Tipo: HIGIENE o ABRIGO.`],
     [`${INSTRUCCIONES_PERSONA.length + 3}. Una fila = un kit entregado. La misma persona puede aparecer en varias filas.`],
   ]);
   instrucciones["!cols"] = [{ wch: 110 }];
@@ -99,21 +100,18 @@ export default function CargaMasivaKits() {
     <main className="page-shell">
       <section className="card card-form">
         <div className="form-actions-row">
-          <h1>Carga masiva de kits</h1>
+          <div className="heading-with-help">
+            <h1>Carga masiva de kits</h1>
+            <HelpTip
+              label="Requisitos de la planilla de kits"
+              text="Una fila por kit. Fecha y tipo (HIGIENE o ABRIGO) obligatorios. Identificación: nombre y apellido o DNI; nacimiento opcional. Revisá las sugerencias antes de confirmar."
+            />
+          </div>
           <Link to="/kits/entregar" className="button button-outline button-small">
             Entrega individual
           </Link>
         </div>
-        <p>
-          Subí uno o varios Excel (.xls/.xlsx) con una fila por kit entregado y las columnas <strong>Nombre</strong>,{" "}
-          <strong>Apellido</strong>, <strong>DNI</strong>, <strong>Fecha</strong> y <strong>Tipo</strong> (Higiene o
-          ABRIGO). Opcional: <strong>Fecha de nacimiento</strong>.
-        </p>
-        <p className="text-muted">
-          Nombre, Apellido y DNI pueden quedar en blanco: alcanza con el nombre y apellido, o solo con el DNI. Antes de
-          guardar se muestra una revisión: confirmás los nombres parecidos, completás DNI o fecha de nacimiento a quien
-          ya existe y elegís a quién crear.
-        </p>
+        <p className="text-muted">Subí archivos Excel (.xls/.xlsx); revisarás las filas antes de guardar.</p>
         <div className="button-row">
           <button type="button" className="button button-outline button-small" onClick={descargarPlanillaModelo}>
             Descargar planilla modelo

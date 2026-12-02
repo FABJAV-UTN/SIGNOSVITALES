@@ -14,6 +14,7 @@ import {
 } from "../utils/planillaPersona";
 import ResultadoCarga from "./ResultadoCarga";
 import RevisionCarga from "./RevisionCarga";
+import HelpTip from "./HelpTip";
 import SelectorArchivos from "./SelectorArchivos";
 import useArchivosExcel from "./useArchivosExcel";
 
@@ -62,7 +63,7 @@ function descargarPlanillaModelo() {
     ],
     [`${INSTRUCCIONES_PERSONA.length + 3}. Lugar: puesto, equipo o lugar de la atención. Opcional.`],
     [
-      `${INSTRUCCIONES_PERSONA.length + 4}. Una fila = una persona atendida ese día. PPAA es atención de salud; no es el kit de higiene (PPAAS).`,
+      `${INSTRUCCIONES_PERSONA.length + 4}. Una fila = una persona atendida ese día. PPAA es atención de salud; no es el kit de higiene.`,
     ],
   ]);
   instrucciones["!cols"] = [{ wch: 110 }];
@@ -120,21 +121,18 @@ export default function CargaMasivaPPAA() {
     <main className="page-shell">
       <section className="card card-form">
         <div className="form-actions-row">
-          <h1>Carga masiva de atenciones PPAA</h1>
+          <div className="heading-with-help">
+            <h1>Carga masiva de atenciones PPAA</h1>
+            <HelpTip
+              label="Requisitos de la planilla de PPAA"
+              text="Una fila por atención; fecha obligatoria. Motivo, lugar y nacimiento opcionales. Identificación: nombre y apellido o DNI. PPAA es atención de salud, distinta del kit de higiene."
+            />
+          </div>
           <Link to="/ppaas/registrar" className="button button-outline button-small">
             Registro individual
           </Link>
         </div>
-        <p>
-          Subí uno o varios Excel (.xls/.xlsx) con una fila por persona atendida y las columnas{" "}
-          <strong>Nombre</strong>, <strong>Apellido</strong>, <strong>DNI</strong> y <strong>Fecha</strong>. Opcional:{" "}
-          <strong>Fecha de nacimiento</strong>, <strong>Motivo</strong> y <strong>Lugar</strong>.
-        </p>
-        <p className="text-muted">
-          PPAA es la atención de salud (curación, control, primeros auxilios). No es el kit de higiene (PPAAS) y no hace
-          falta cargar signos ni kit. Nombre, Apellido y DNI pueden quedar en blanco: alcanza con el nombre y apellido,
-          o solo con el DNI.
-        </p>
+        <p className="text-muted">Subí archivos Excel (.xls/.xlsx); revisarás las filas antes de guardar.</p>
         <div className="button-row">
           <button type="button" className="button button-outline button-small" onClick={descargarPlanillaModelo}>
             Descargar planilla modelo

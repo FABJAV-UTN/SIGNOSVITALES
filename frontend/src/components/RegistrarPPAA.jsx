@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import api from "../api";
 import { fechaCorta } from "../utils/persona";
 import PersonaSelector from "./PersonaSelector";
+import HelpTip from "./HelpTip";
 
 const hoy = () => {
   const d = new Date();
@@ -112,11 +113,14 @@ export default function RegistrarPPAA() {
       <section className="card card-form">
         <div className="form-actions-row">
           <div>
-            <h1>Registrar atención PPAA</h1>
-            <p className="text-muted">
-              Atención de salud (curación, control, primeros auxilios). No es el kit de higiene: acá no hace falta
-              cargar signos ni kit.
-            </p>
+            <div className="heading-with-help">
+              <h1>Registrar atención PPAA</h1>
+              <HelpTip
+                label="Atención PPAA"
+                text="Atención de salud; es distinta del kit de higiene. No requiere cargar signos ni kit."
+              />
+            </div>
+            <p className="text-muted">Registro de una atención de salud.</p>
           </div>
           <Link to="/ppaas/carga-masiva" className="button button-outline button-small">
             Carga masiva
@@ -135,26 +139,34 @@ export default function RegistrarPPAA() {
               Fecha de la atención
               <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} required />
             </label>
-            <label>
-              Motivo / atención realizada
+            <div>
+              <div className="field-label-row">
+                <label htmlFor="ppaa-detalle">Motivo / atención realizada</label>
+                <HelpTip label="Motivo de PPAA" text="Opcional. Describí brevemente la atención si se conoce." />
+              </div>
               <input
+                id="ppaa-detalle"
                 type="text"
                 value={detalle}
                 onChange={(e) => setDetalle(e.target.value)}
-                placeholder="Ej.: curación en la mano, control de presión, herida"
+                placeholder="Opcional"
                 maxLength={300}
               />
-            </label>
-            <label>
-              Lugar / puesto (opcional)
+            </div>
+            <div>
+              <div className="field-label-row">
+                <label htmlFor="ppaa-lugar">Lugar / puesto</label>
+                <HelpTip label="Lugar de PPAA" text="Opcional. Dejalo vacío si no está disponible." />
+              </div>
               <input
+                id="ppaa-lugar"
                 type="text"
                 value={lugar}
                 onChange={(e) => setLugar(e.target.value)}
-                placeholder="Ej.: Puesto sanitario, Museo Ferroviario"
+                placeholder="Opcional"
                 maxLength={180}
               />
-            </label>
+            </div>
             {error && <div className="alert alert-error">{error}</div>}
             <button type="submit" className="button button-primary" disabled={loading}>
               {loading ? "Guardando..." : "Registrar atención PPAA"}

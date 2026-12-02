@@ -13,6 +13,7 @@ import {
 } from "../utils/planillaPersona";
 import ResultadoCarga from "./ResultadoCarga";
 import RevisionCarga from "./RevisionCarga";
+import HelpTip from "./HelpTip";
 import SelectorArchivos from "./SelectorArchivos";
 import useArchivosExcel from "./useArchivosExcel";
 
@@ -107,18 +108,15 @@ export default function CargaMasivaPersonas() {
     <main className="page-shell">
       <section className="card card-form">
         <div className="form-actions-row">
-          <h1>Carga masiva de personas</h1>
+          <div className="heading-with-help">
+            <h1>Carga masiva de personas</h1>
+            <HelpTip
+              label="Requisitos de la planilla de personas"
+              text="Identificación: nombre y apellido o DNI. Nacimiento, género y situación de calle opcionales; no inventes datos. Género: V/M o No binario; planillas M/F usan M como varón."
+            />
+          </div>
         </div>
-        <p>
-          Subí uno o varios Excel (.xls/.xlsx) con una fila por persona y las columnas <strong>Nombre</strong>,{" "}
-          <strong>Apellido</strong> y <strong>DNI</strong>. Opcionales: <strong>Fecha de nacimiento</strong>,{" "}
-          <strong>Género</strong> y <strong>Situación de calle</strong>.
-        </p>
-        <p className="text-muted">
-          El DNI y la fecha de nacimiento pueden quedar en blanco. Antes de guardar se muestra una revisión: a quien ya
-          existe se le completa el DNI o la fecha de nacimiento si la planilla los trae, y elegís a quién crear.
-        </p>
-        <p className="text-muted small">Género: V (varón), M (mujer) o No binario. Si la planilla usa M/F, la M se toma como masculino.</p>
+        <p className="text-muted">Subí archivos Excel (.xls/.xlsx); revisarás las filas antes de guardar.</p>
         <div className="button-row">
           <button type="button" className="button button-outline button-small" onClick={descargarPlanillaModelo}>
             Descargar planilla modelo

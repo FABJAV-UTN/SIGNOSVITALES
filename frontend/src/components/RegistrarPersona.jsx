@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import api from "../api";
 import GeneroSelector from "./GeneroSelector";
+import HelpTip from "./HelpTip";
 
 export default function RegistrarPersona() {
   const navigate = useNavigate();
@@ -62,14 +63,25 @@ export default function RegistrarPersona() {
             Apellido
             <input value={apellido} onChange={(e) => setApellido(e.target.value)} required />
           </label>
-          <label>
-            DNI
-            <input value={dni} onChange={(e) => setDni(e.target.value)} placeholder="Opcional: si no lo sabés, dejalo vacío" inputMode="numeric" />
-          </label>
-          <label>
-            Fecha de nacimiento
-            <input type="date" value={fecha_nacimiento} onChange={(e) => setFechaNacimiento(e.target.value)} />
-          </label>
+          <div>
+            <div className="field-label-row">
+              <label htmlFor="persona-dni">DNI</label>
+              <HelpTip label="DNI" text="Opcional. No inventes el número; podés completarlo cuando esté confirmado." />
+            </div>
+            <input id="persona-dni" value={dni} onChange={(e) => setDni(e.target.value)} placeholder="Opcional" inputMode="numeric" />
+          </div>
+          <div>
+            <div className="field-label-row">
+              <label htmlFor="persona-fecha-nacimiento">Fecha de nacimiento</label>
+              <HelpTip label="Fecha de nacimiento" text="Opcional. Si no está disponible, dejala vacía." />
+            </div>
+            <input
+              id="persona-fecha-nacimiento"
+              type="date"
+              value={fecha_nacimiento}
+              onChange={(e) => setFechaNacimiento(e.target.value)}
+            />
+          </div>
           <GeneroSelector value={genero} onChange={setGenero} />
           <label className="checkbox-label">
             <input type="checkbox" checked={situacionDeCalle} onChange={(e) => setSituacionDeCalle(e.target.checked)} />

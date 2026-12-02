@@ -1,3 +1,5 @@
+import HelpTip from "./HelpTip";
+
 const cantFilas = (n) => `${n} ${n === 1 ? "fila" : "filas"}`;
 
 /** Selector de varios Excel con la lista de archivos cargados y sus problemas. */
@@ -8,23 +10,25 @@ export default function SelectorArchivos({ carga, repetidas = [] }) {
 
   return (
     <div className="selector-archivos">
-      <label style={{ marginTop: "1rem" }}>
-        {archivos.length ? "Agregar más archivos Excel" : "Seleccionar uno o varios archivos Excel"}
-        <input
-          type="file"
-          accept=".xls,.xlsx"
-          multiple
-          onChange={(e) => {
-            agregar(e.target.files);
-            // Permite volver a elegir el mismo archivo después de quitarlo.
-            e.target.value = "";
-          }}
+      <div className="selector-archivos-label">
+        <label>
+          {archivos.length ? "Agregar más archivos Excel" : "Seleccionar uno o varios archivos Excel"}
+          <input
+            type="file"
+            accept=".xls,.xlsx"
+            multiple
+            onChange={(e) => {
+              agregar(e.target.files);
+              // Permite volver a elegir el mismo archivo después de quitarlo.
+              e.target.value = "";
+            }}
+          />
+        </label>
+        <HelpTip
+          label="Selección de archivos"
+          text="Podés seleccionar varios archivos a la vez o agregarlos de a uno. Se revisan juntos antes de guardar."
         />
-      </label>
-      <p className="text-muted small">
-        Podés elegir varios a la vez (Ctrl o Shift al seleccionar) o ir agregándolos de a uno. Se revisan todos juntos:
-        una persona que aparece en varias planillas se reconoce y se crea una sola vez.
-      </p>
+      </div>
       {leyendo && <p className="text-muted">Leyendo archivos...</p>}
 
       {archivos.length > 0 && (

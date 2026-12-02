@@ -65,4 +65,4 @@ def test_edad_y_resumen_kits():
     assert calcular_edad(date(1980, 10, 8), date(2026, 10, 8)) == 46
     assert calcular_edad(None, date(2026, 10, 8)) is None
     assert resumen_kits([]) == "ninguno"
-    assert resumen_kits([KitPDF("PPAAS", date(2026, 9, 1)), KitPDF("PPAAS", date(2026, 8, 1))]) == "PPAAS × 2 (01/08/2026, 01/09/2026)"
+    assert resumen_kits([KitPDF("PPAAS", date(2026, 9, 1)), KitPDF("PPAAS", date(2026, 8, 1))]) == "Higiene × 2 (01/08/2026, 01/09/2026)"

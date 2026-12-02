@@ -61,7 +61,7 @@ export default function BuscarPersona() {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Ej. 12345678, Juan o Pérez"
+              placeholder="DNI, nombre o apellido"
               type="search"
             />
           </label>

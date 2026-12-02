@@ -14,6 +14,7 @@ import {
 } from "../utils/planillaPersona";
 import ResultadoCarga from "./ResultadoCarga";
 import RevisionCarga from "./RevisionCarga";
+import HelpTip from "./HelpTip";
 import SelectorArchivos from "./SelectorArchivos";
 import useArchivosExcel from "./useArchivosExcel";
 
@@ -101,21 +102,18 @@ export default function CargaMasivaComida() {
     <main className="page-shell">
       <section className="card card-form">
         <div className="form-actions-row">
-          <h1>Carga masiva de comida</h1>
+          <div className="heading-with-help">
+            <h1>Carga masiva de comida</h1>
+            <HelpTip
+              label="Requisitos de la planilla de comida"
+              text="Una fila por registro; fecha obligatoria. Identificación: nombre y apellido o DNI; nacimiento opcional."
+            />
+          </div>
           <Link to="/comidas/registrar" className="button button-outline button-small">
             Registro individual
           </Link>
         </div>
-        <p>
-          Subí uno o varios Excel (.xls/.xlsx) con una fila por persona que recibió comida y las columnas{" "}
-          <strong>Nombre</strong>, <strong>Apellido</strong>, <strong>DNI</strong> y <strong>Fecha</strong>. Opcional:
-          <strong> Fecha de nacimiento</strong>.
-        </p>
-        <p className="text-muted">
-          Nombre, Apellido y DNI pueden quedar en blanco: alcanza con el nombre y apellido, o solo con el DNI. Antes de
-          guardar se muestra una revisión: confirmás los nombres parecidos, completás DNI o fecha de nacimiento a quien
-          ya existe y elegís a quién crear.
-        </p>
+        <p className="text-muted">Subí archivos Excel (.xls/.xlsx); revisarás las filas antes de guardar.</p>
         <div className="button-row">
           <button type="button" className="button button-outline button-small" onClick={descargarPlanillaModelo}>
             Descargar planilla modelo

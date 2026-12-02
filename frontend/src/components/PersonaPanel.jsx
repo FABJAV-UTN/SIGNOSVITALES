@@ -3,9 +3,11 @@ import { Link } from "react-router-dom";
 import api from "../api";
 import { useAuth } from "./AuthContext";
 import GeneroSelector from "./GeneroSelector";
+import HelpTip from "./HelpTip";
 import { generoTexto } from "../utils/genero";
 import { proximoCumple } from "../utils/cumpleanos";
 import { fechaCorta, textoDni } from "../utils/persona";
+import { etiquetaKit } from "../utils/kits";
 
 function detalleError(err, porDefecto) {
   const detail = err.response?.data?.detail;
@@ -59,14 +61,27 @@ function EditarPersona({ persona, onGuardada, onCancelar }) {
         Apellido
         <input value={form.apellido} onChange={cambiar("apellido")} required />
       </label>
-      <label>
-        DNI
-        <input value={form.dni} onChange={cambiar("dni")} placeholder="Sin DNI (dejar vacío)" inputMode="numeric" />
-      </label>
-      <label>
-        Fecha de nacimiento
+      <div>
+        <div className="field-label-row">
+          <label htmlFor={`persona-dni-${persona.id}`}>DNI</label>
+          <HelpTip label="DNI" text="Opcional. No inventes el número; podés completarlo cuando esté confirmado." />
+        </div>
+        <input
+          id={`persona-dni-${persona.id}`}
+          value={form.dni}
+          onChange={cambiar("dni")}
+          placeholder="Opcional"
+          inputMode="numeric"
+        />
+      </div>
+      <div>
+        <div className="field-label-row">
+          <label htmlFor={`persona-fecha-nacimiento-${persona.id}`}>Fecha de nacimiento</label>
+          <HelpTip label="Fecha de nacimiento" text="Opcional. Si no está disponible, dejala vacía." />
+        </div>
         <span className="input-con-boton">
           <input
+            id={`persona-fecha-nacimiento-${persona.id}`}
             type="date"
             value={form.fecha_nacimiento}
             max={new Date().toISOString().slice(0, 10)}
@@ -82,7 +97,7 @@ function EditarPersona({ persona, onGuardada, onCancelar }) {
             </button>
           )}
         </span>
-      </label>
+      </div>
       <GeneroSelector value={form.genero} onChange={(g) => setForm((f) => ({ ...f, genero: g }))} name={`genero-${persona.id}`} />
       <label className="checkbox-label">
         <input
@@ -297,7 +312,7 @@ export default function PersonaPanel({ persona, onClose, onActualizada, mostrarV
             {kits.map((k) => (
               <li key={k.id}>
                 <span>{fechaCorta(k.fecha_entrega)}</span>
-                <span className={`kit-badge ${k.tipo === "ABRIGO" ? "kit-abrigo" : "kit-otro"}`}>Kit {k.tipo}</span>
+                <span className={`kit-badge ${k.tipo === "ABRIGO" ? "kit-abrigo" : "kit-otro"}`}>{etiquetaKit(k.tipo)}</span>
               </li>
             ))}
           </ul>

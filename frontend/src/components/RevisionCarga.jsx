@@ -104,7 +104,7 @@ export default function RevisionCarga({ data, preview, endpoint, origenes = null
   );
   const identificadoresNoEncontrados = new Set(noEncontradas.map((r) => r.identificador));
 
-  // "Marelo Tercero" se une a "Marcelo Tercero" solo si esa otra también se va a crear.
+  // La vinculación sugerida solo aplica si el destino también se crea en esta revisión.
   const destinoUnion = (r) => {
     const alta = altas[r.identificador];
     if (!r.parecido_a || !alta?.unir || !identificadoresNoEncontrados.has(r.parecido_a)) return null;
@@ -425,7 +425,7 @@ export default function RevisionCarga({ data, preview, endpoint, origenes = null
                       onChange={(e) => actualizarAlta(r.identificador, { unir: e.target.checked })}
                     />
                     <span>
-                      Parece la misma persona que <strong>“{r.parecido_a}”</strong>: usar ese mismo registro
+                      Coincidencia sugerida con <strong>{r.parecido_a}</strong>. Verificá la evidencia antes de confirmar.
                     </span>
                   </label>
                 )}
@@ -486,10 +486,7 @@ export default function RevisionCarga({ data, preview, endpoint, origenes = null
               </div>
             );
           })}
-          <p className="text-muted small">
-            DNI y fecha de nacimiento son opcionales: si no los ponés, quedan en blanco y se pueden completar después desde
-            la ficha de la persona o con otra planilla.
-          </p>
+          <p className="text-muted small">DNI y fecha de nacimiento son opcionales; podés completarlos luego.</p>
         </div>
       )}
 

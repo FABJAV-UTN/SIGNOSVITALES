@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import api from "../api";
 import ResultadoCarga from "./ResultadoCarga";
 import RevisionCarga from "./RevisionCarga";
+import HelpTip from "./HelpTip";
 import SelectorArchivos from "./SelectorArchivos";
 import useArchivosExcel from "./useArchivosExcel";
 import * as XLSX from "xlsx";
@@ -55,20 +56,11 @@ function descargarPlanillaModelo() {
   XLSX.writeFile(libro, "Planilla_carga_masiva_signos.xlsx");
 }
 
-const EJEMPLO_PAYLOAD = JSON.stringify(
+const PAYLOAD_INICIAL = JSON.stringify(
   {
     operativo_id: null,
     lugar_custom: null,
-    rows: [
-      {
-        nombre: "Juan",
-        apellido: "Pérez",
-        dni: "30123456",
-        fecha_nacimiento: null,
-        signos: "120/80-75-98.5",
-        fecha: "2026-06-04",
-      },
-    ],
+    rows: [],
   },
   null,
   2
@@ -114,7 +106,7 @@ function procesarPlanilla(rawRows, { date1904 }) {
 }
 
 export default function CargaMasivaSignos() {
-  const [payload, setPayload] = useState(EJEMPLO_PAYLOAD);
+  const [payload, setPayload] = useState(PAYLOAD_INICIAL);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(null); // { id, data, preview, origenes, repetidas }
@@ -175,18 +167,15 @@ export default function CargaMasivaSignos() {
     <main className="page-shell">
       <section className="card card-form">
         <div className="form-actions-row">
-          <h1>Carga masiva de signos</h1>
+          <div className="heading-with-help">
+            <h1>Carga masiva de signos</h1>
+            <HelpTip
+              label="Requisitos de la planilla de signos"
+              text="Una fila por control. Fecha, presión, frecuencia cardíaca y oxigenación obligatorias. Identificación: nombre y apellido o DNI; nacimiento opcional. Revisá las sugerencias antes de confirmar."
+            />
+          </div>
         </div>
-        <p>
-          Subí uno o varios Excel (.xls/.xlsx) con una fila por control y las columnas <strong>Nombre</strong>,{" "}
-          <strong>Apellido</strong>, <strong>DNI</strong>, <strong>Fecha</strong>, <strong>Presión arterial</strong>,{" "}
-          <strong>Frecuencia cardíaca</strong> y <strong>Oxigenación</strong>. Opcional: <strong>Fecha de nacimiento</strong>.
-        </p>
-        <p className="text-muted">
-          Nombre, Apellido y DNI pueden quedar en blanco: alcanza con el nombre y apellido, o solo con el DNI. Antes de
-          guardar se muestra una revisión: confirmás los nombres parecidos, completás DNI o fecha de nacimiento a quien
-          ya existe y elegís a quién crear.
-        </p>
+        <p className="text-muted">Subí archivos Excel (.xls/.xlsx) o editá el JSON avanzado; primero se muestra una revisión.</p>
         <div className="button-row">
           <button type="button" className="button button-outline button-small" onClick={descargarPlanillaModelo}>
             Descargar planilla modelo

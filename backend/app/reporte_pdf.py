@@ -83,13 +83,21 @@ def _fmt_fecha(d: date) -> str:
     return d.strftime("%d/%m/%Y")
 
 
+def _nombre_kit(tipo: str) -> str:
+    if tipo == "PPAAS":
+        return "Higiene"
+    if tipo == "ABRIGO":
+        return "Abrigo"
+    return tipo
+
+
 def resumen_kits(kits: list[KitPDF]) -> str:
-    """'PPAAS × 2 (03/09/2026, 17/09/2026) · ABRIGO × 1 (10/09/2026)' o 'ninguno'."""
+    """'Higiene × 2 (03/09/2026, 17/09/2026) · Abrigo × 1 (10/09/2026)' o 'ninguno'."""
     if not kits:
         return "ninguno"
     por_tipo: dict[str, list[date]] = {}
     for kit in kits:
-        por_tipo.setdefault(kit.tipo, []).append(kit.fecha_entrega)
+        por_tipo.setdefault(_nombre_kit(kit.tipo), []).append(kit.fecha_entrega)
     partes = []
     for tipo in sorted(por_tipo):
         fechas = sorted(por_tipo[tipo])
